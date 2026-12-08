@@ -1,28 +1,37 @@
 <?php
 require 'db.php';
 
-$error = '';
-$email = trim($_POST['email'] ?? '');
+// A message from Google sign in (google-login.php / google-callback.php)
+$error = $_SESSION['login_error'] ?? '';
+
+// After sign up, register.php sends a message and the new email
+$success = $_SESSION['login_success'] ?? '';
+$email = trim($_POST['email'] ?? $_SESSION['login_email'] ?? '');
+
+unset($_SESSION['login_error'], $_SESSION['login_success'], $_SESSION['login_email']);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $password = $_POST['password'] ?? '';
 
-    $stmt = mysqli_prepare($conn, 'SELECT id, name, password, role FROM users WHERE email = ?');
+    $stmt = mysqli_prepare($conn, 'SELECT user_id, name, password, role FROM users WHERE email = ?');
     mysqli_stmt_bind_param($stmt, 's', $email);
     mysqli_stmt_execute($stmt);
     $user = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
 
-    if ($user && password_verify($password, $user['password'])) {
+    // Accounts made with Google have no password
+    if ($user && $user['password'] === null) {
+        $error = 'This account was made with Google, so it has no password yet. Please use "Continue with Google". To also log in with a password, set one on your Profile page after logging in.';
+    } elseif ($user && password_verify($password, $user['password'])) {
         session_regenerate_id(true);
-        $_SESSION['user_id'] = $user['id'];
+        $_SESSION['user_id'] = $user['user_id'];
         $_SESSION['name'] = $user['name'];
         $_SESSION['role'] = $user['role'];
 
         header('Location: dashboard.php');
         exit;
+    } else {
+        $error = 'Wrong email or password.';
     }
-
-    $error = 'Wrong email or password.';
 }
 ?>
 <!DOCTYPE html>
@@ -31,28 +40,49 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Log in - QuickKart Nepal</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="auth.css">
+    <link rel="stylesheet" href="scene.css">
 </head>
 <body>
-    <div class="card">
-        <h1 class="logo"><a href="index.php">QuickKart <span>Nepal</span></a></h1>
-        <h2>Log in</h2>
+    <div class="auth-page">
+        <?php include 'auth-side.php'; ?>
 
-        <?php if ($error): ?>
-            <p class="msg error"><?= htmlspecialchars($error) ?></p>
-        <?php endif; ?>
+        <main class="auth-main">
+            <div class="form-card">
+                <h1>Welcome back</h1>
+                <p class="sub">Log in to order from kirana shops near you.</p>
 
-        <form method="post">
-            <label>Email</label>
-            <input type="email" name="email" value="<?= htmlspecialchars($email) ?>" required>
+                <?php if ($error): ?>
+                    <p class="msg error"><?= htmlspecialchars($error) ?></p>
+                <?php endif; ?>
+                <?php if ($success): ?>
+                    <p class="msg success"><?= htmlspecialchars($success) ?></p>
+                <?php endif; ?>
 
-            <label>Password</label>
-            <input type="password" name="password" required>
+                <form method="post">
+                    <label for="email">Email</label>
+                    <input type="email" name="email" id="email" class="field icon-mail" placeholder="you@example.com" value="<?= htmlspecialchars($email) ?>" required>
 
-            <button type="submit">Log in</button>
-        </form>
+                    <div class="label-row">
+                        <label for="password">Password</label>
+                        <a href="forgot-password.php">Forgot password?</a>
+                    </div>
+                    <input type="password" name="password" id="password" class="field icon-lock" placeholder="Your password" <?= $success ? 'autofocus' : '' ?> required>
 
-        <p class="switch">New here? <a href="register.php">Create an account</a></p>
+                    <button type="submit" class="btn-primary">Log in</button>
+                </form>
+
+                <div class="divider">or</div>
+                <a href="google-login.php" class="google-btn">
+                    <img src="images/google.svg" alt="">
+                    Continue with Google
+                </a>
+
+                <p class="switch">New here? <a href="register.php">Create an account</a></p>
+            </div>
+        </main>
     </div>
+    <script src="password.js"></script>
+    <script src="scene.js"></script>
 </body>
 </html>

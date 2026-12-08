@@ -2,5 +2,6 @@
 session_start();
 session_destroy();
 
-header('Location: login.php');
+// Back to the home (landing) page
+header('Location: index.php');
 exit;

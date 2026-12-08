@@ -7,10 +7,16 @@ if (!isset($_SESSION['user_id'])) {
     exit;
 }
 
+// Customers have their own dashboard
+if ($_SESSION['role'] === 'customer') {
+    header('Location: customer.php');
+    exit;
+}
+
 // The admin can see everyone who has signed up
 $users = [];
 if ($_SESSION['role'] === 'admin') {
-    $result = mysqli_query($conn, 'SELECT name, email, role, created_at FROM users ORDER BY id DESC');
+    $result = mysqli_query($conn, 'SELECT name, email, role, created_at FROM users ORDER BY user_id DESC');
     $users = mysqli_fetch_all($result, MYSQLI_ASSOC);
 }
 ?>
@@ -48,6 +54,7 @@ if ($_SESSION['role'] === 'admin') {
             </table>
         <?php endif; ?>
 
+        <a class="button" href="profile.php">My profile</a>
         <a class="button" href="logout.php">Log out</a>
     </div>
 </body>

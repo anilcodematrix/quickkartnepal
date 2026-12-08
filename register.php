@@ -2,7 +2,6 @@
 require 'db.php';
 
 $error = '';
-$success = '';
 
 $name = trim($_POST['name'] ?? '');
 $email = trim($_POST['email'] ?? '');
@@ -22,7 +21,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Please choose an account type.';
     } else {
         // Is this email already used?
-        $stmt = mysqli_prepare($conn, 'SELECT id FROM users WHERE email = ?');
+        $stmt = mysqli_prepare($conn, 'SELECT user_id FROM users WHERE email = ?');
         mysqli_stmt_bind_param($stmt, 's', $email);
         mysqli_stmt_execute($stmt);
         mysqli_stmt_store_result($stmt);
@@ -37,8 +36,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             mysqli_stmt_bind_param($stmt, 'ssss', $name, $email, $hash, $role);
             mysqli_stmt_execute($stmt);
 
-            $success = 'Account created. You can log in now.';
-            $name = $email = '';
+            // Go to the login page with a message and the email already filled in
+            $_SESSION['login_success'] = 'Account created. Please log in.';
+            $_SESSION['login_email'] = $email;
+            header('Location: login.php');
+            exit;
         }
     }
 }
@@ -49,41 +51,49 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Sign up - QuickKart Nepal</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="auth.css">
+    <link rel="stylesheet" href="scene.css">
 </head>
 <body>
-    <div class="card">
-        <h1 class="logo"><a href="index.php">QuickKart <span>Nepal</span></a></h1>
-        <h2>Create an account</h2>
+    <div class="auth-page">
+        <?php include 'auth-side.php'; ?>
 
-        <?php if ($error): ?>
-            <p class="msg error"><?= htmlspecialchars($error) ?></p>
-        <?php endif; ?>
-        <?php if ($success): ?>
-            <p class="msg success"><?= htmlspecialchars($success) ?></p>
-        <?php endif; ?>
+        <main class="auth-main">
+            <div class="form-card">
+                <h1>Create your account</h1>
+                <p class="sub">It takes less than a minute.</p>
 
-        <form method="post">
-            <label>Full name</label>
-            <input type="text" name="name" value="<?= htmlspecialchars($name) ?>" required>
+                <?php if ($error): ?>
+                    <p class="msg error"><?= htmlspecialchars($error) ?></p>
+                <?php endif; ?>
 
-            <label>Email</label>
-            <input type="email" name="email" value="<?= htmlspecialchars($email) ?>" required>
+                <form method="post">
+                    <label for="name">Full name</label>
+                    <input type="text" name="name" id="name" class="field icon-user" placeholder="Ram Shrestha" value="<?= htmlspecialchars($name) ?>" required>
 
-            <label>Password</label>
-            <input type="password" name="password" minlength="6" required>
+                    <label for="email">Email</label>
+                    <input type="email" name="email" id="email" class="field icon-mail" placeholder="you@example.com" value="<?= htmlspecialchars($email) ?>" required>
 
-            <label>Account type</label>
-            <select name="role">
-                <option value="customer" <?= $role === 'customer' ? 'selected' : '' ?>>Customer</option>
-                <option value="vendor" <?= $role === 'vendor' ? 'selected' : '' ?>>Vendor (shop owner)</option>
-                <option value="rider" <?= $role === 'rider' ? 'selected' : '' ?>>Rider</option>
-            </select>
+                    <label for="password">Password</label>
+                    <input type="password" name="password" id="password" class="field icon-lock" placeholder="At least 6 characters" minlength="6" required>
 
-            <button type="submit">Sign up</button>
-        </form>
+                    <?php include 'role-cards.php'; ?>
 
-        <p class="switch">Already have an account? <a href="login.php">Log in</a></p>
+                    <button type="submit" class="btn-primary">Sign up</button>
+                </form>
+
+                <div class="divider">or</div>
+                <a href="google-login.php" class="google-btn">
+                    <img src="images/google.svg" alt="">
+                    Sign up with Google
+                </a>
+                <p class="hint">After Google, you choose customer, shop owner or rider.</p>
+
+                <p class="switch">Already have an account? <a href="login.php">Log in</a></p>
+            </div>
+        </main>
     </div>
+    <script src="password.js"></script>
+    <script src="scene.js"></script>
 </body>
 </html>

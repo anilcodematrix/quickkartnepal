@@ -1,0 +1,364 @@
+/* Extra styles for the customer dashboard. Loaded after home.css. */
+
+body {
+    background: #F7F8F5;
+}
+
+.nav,
+.footer {
+    background: #fff;
+}
+
+/* Photo or initials in a circle */
+.avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: #E6F4EA;
+    color: #073B1F;
+    font-size: 14px;
+    font-weight: 700;
+    object-fit: cover;
+}
+
+.avatar-big {
+    width: 88px;
+    height: 88px;
+    font-size: 30px;
+}
+
+/* Name at the top right with a small menu */
+.user-menu {
+    position: relative;
+}
+
+.user-menu summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 12px 4px 4px;
+    border: 1px solid transparent;
+    border-radius: 30px;
+    font-weight: 600;
+    color: #333;
+    list-style: none;
+    cursor: pointer;
+}
+
+.user-menu summary::-webkit-details-marker {
+    display: none;
+}
+
+/* Small arrow after the name */
+.user-menu summary::after {
+    content: "";
+    width: 6px;
+    height: 6px;
+    margin: -4px 0 0 2px;
+    border: solid #666;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+}
+
+.user-menu summary:hover,
+.user-menu[open] summary {
+    border-color: #e5e5e5;
+    background: #F7F8F5;
+}
+
+.menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 10;
+    min-width: 220px;
+    padding: 6px;
+    border: 1px solid #e5e5e5;
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+}
+
+.menu-head {
+    padding: 8px 12px 10px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid #eee;
+}
+
+.menu-head strong {
+    display: block;
+}
+
+.menu-head span {
+    font-size: 13px;
+    color: #666;
+    word-break: break-all;
+}
+
+.menu a {
+    display: block;
+    padding: 9px 12px;
+    border-radius: 6px;
+    color: #333;
+    text-decoration: none;
+}
+
+.menu a:hover {
+    background: #F7F8F5;
+}
+
+.menu .menu-logout {
+    color: #B91C1C;
+}
+
+/* Green strip at the top with the search box */
+.welcome {
+    padding: 40px 0;
+    background: #073B1F;
+    color: #fff;
+}
+
+.welcome h1 {
+    margin: 0;
+    font-size: 32px;
+}
+
+.welcome .nepali {
+    margin: 8px 0 0;
+    font-size: 18px;
+}
+
+.search {
+    display: flex;
+    gap: 8px;
+    max-width: 560px;
+    margin-top: 24px;
+}
+
+.search input {
+    flex: 1;
+    padding: 11px 12px;
+    border: none;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 15px;
+}
+
+.search .btn {
+    padding: 11px 22px;
+}
+
+.result-line {
+    margin: -12px 0 20px;
+    color: #555;
+}
+
+.shop {
+    background: #fff;
+}
+
+/* White box used for orders and account details */
+.box {
+    padding: 24px;
+    border: 1px solid #e5e5e5;
+    border-radius: 10px;
+    background: #fff;
+}
+
+.empty {
+    color: #666;
+}
+
+.account p {
+    display: flex;
+    margin: 0;
+    padding: 10px 0;
+    border-bottom: 1px solid #eee;
+}
+
+.account p:last-child {
+    border-bottom: none;
+}
+
+.account span {
+    width: 160px;
+    flex-shrink: 0;
+    color: #666;
+}
+
+.last-section {
+    padding-bottom: 56px;
+}
+
+/* Profile page */
+.page-title {
+    margin: 0;
+    font-size: 30px;
+}
+
+.page-sub {
+    margin: 6px 0 24px;
+    color: #666;
+}
+
+.profile-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    align-items: start;
+}
+
+.profile-grid .box + .box {
+    margin-top: 20px;
+}
+
+.box h2 {
+    margin: 0 0 16px;
+    font-size: 20px;
+}
+
+.form label {
+    display: block;
+    margin: 14px 0 6px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.form input {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 15px;
+}
+
+.form input:focus {
+    outline: none;
+    border-color: #12803F;
+}
+
+.form .btn {
+    margin-top: 20px;
+}
+
+.optional {
+    font-weight: 400;
+    color: #888;
+}
+
+.msg {
+    margin: 0 0 6px;
+    padding: 10px 12px;
+    border-radius: 6px;
+}
+
+.msg.error {
+    background: #FFE4E8;
+    color: #9F1239;
+}
+
+.msg.success {
+    background: #DCFCE7;
+    color: #166534;
+}
+
+.note {
+    margin: 0 0 6px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: #666;
+}
+
+.methods p {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 0;
+    padding: 10px 0;
+    border-bottom: 1px solid #eee;
+}
+
+.methods + .note {
+    margin-top: 12px;
+}
+
+.tag {
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.tag.on {
+    background: #DCFCE7;
+    color: #166534;
+}
+
+.tag.off {
+    background: #F1F1F1;
+    color: #666;
+}
+
+/* "My account" box at the top of the profile page: photo on the left, details on the right */
+.account-box {
+    margin-bottom: 20px;
+}
+
+.account-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+    align-items: center;
+}
+
+.orders-box {
+    margin-top: 20px;
+}
+
+.photo-row {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.photo-form input[type="file"] {
+    max-width: 100%;
+    font-family: inherit;
+    font-size: 14px;
+}
+
+.photo-form .note {
+    margin: 6px 0 12px;
+}
+
+.photo-form .btn {
+    margin: 0 6px 6px 0;
+}
+
+@media (max-width: 900px) {
+    .profile-grid,
+    .account-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .account-grid {
+        gap: 16px;
+    }
+
+    .user-name {
+        display: none;
+    }
+
+    .welcome h1 {
+        font-size: 26px;
+    }
+
+    .account span {
+        width: 120px;
+    }
+}

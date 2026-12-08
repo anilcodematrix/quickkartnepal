@@ -2,3 +2,13 @@ Thumbs.db
 desktop.ini
 .DS_Store
 .vscode/
+
+# Google keys (secret)
+google-config.php
+
+# Gmail app password for emails (secret)
+mail-config.php
+
+# Photos that people upload
+uploads/profile/*
+!uploads/profile/.gitkeep
