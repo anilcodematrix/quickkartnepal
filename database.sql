@@ -38,9 +38,7 @@ ALTER TABLE users
     ADD COLUMN IF NOT EXISTS reset_code_hash CHAR(64) UNIQUE AFTER password,
     ADD COLUMN IF NOT EXISTS reset_expires   DATETIME AFTER reset_code_hash;
 
--- Default admin login
---   Email:    admin@quickkart.test
---   Password: Admin@123
+-- Default admin account (its password is not written here)
 INSERT IGNORE INTO users (name, email, password, role)
 VALUES ('Admin', 'admin@quickkart.test', '$2y$10$hESE5PeV8E59D6.yLnUMPOjOgjhpNGaHl2e0hT7aNwE7Abgzzw6rS', 'admin');
 

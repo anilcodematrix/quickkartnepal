@@ -67,13 +67,6 @@ The emails are sent from your Gmail, so Gmail needs an **app password** (a speci
 `mail-config.php` is in `.gitignore`, so your app password is never uploaded to GitHub.
 If no email arrives, the reason is written at the end of `C:\xampp\apache\logs\error.log` (look for "QuickKart: email").
 
-## Default admin login
-
-- Email: `admin@quickkart.test`
-- Password: `Admin@123`
-
-Change this password if you put the site online.
-
 ## Files
 
 | File | What it does |
