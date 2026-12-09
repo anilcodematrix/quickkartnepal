@@ -1,5 +1,5 @@
 <?php
-require '../includes/db.php';
+require __DIR__ . '/../includes/db.php';
 
 $error = '';
 
@@ -56,7 +56,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 </head>
 <body>
     <div class="auth-page">
-        <?php include '../includes/auth-side.php'; ?>
+        <?php include __DIR__ . '/../includes/auth-side.php'; ?>
 
         <main class="auth-main">
             <div class="form-card">
@@ -77,7 +77,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <label for="password">Password</label>
                     <input type="password" name="password" id="password" class="field icon-lock" placeholder="At least 6 characters" minlength="6" required>
 
-                    <?php include '../includes/role-cards.php'; ?>
+                    <?php include __DIR__ . '/../includes/role-cards.php'; ?>
 
                     <button type="submit" class="btn-primary">Sign up</button>
                 </form>

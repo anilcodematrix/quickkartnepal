@@ -1,8 +1,8 @@
 <?php
 // The cart. A form sends add / plus / minus / remove here,
 // and opening the page shows what is in the cart, grouped by shop.
-require '../includes/db.php';
-require '../includes/helpers.php';
+require __DIR__ . '/../includes/db.php';
+require __DIR__ . '/../includes/helpers.php';
 
 $user = requireRole($conn, 'customer');
 
@@ -82,7 +82,7 @@ $leftForFree = FREE_DELIVERY_FROM - $cart['subtotal'];
 </head>
 <body>
 
-    <?php include '../includes/top-bar.php'; ?>
+    <?php include __DIR__ . '/../includes/top-bar.php'; ?>
 
     <main class="container page-body">
         <a href="index.php" class="back-link">← Keep shopping</a>
@@ -143,7 +143,7 @@ $leftForFree = FREE_DELIVERY_FROM - $cart['subtotal'];
                                         </form>
                                     </div>
                                     <strong class="product-price"><?= money($product['line_total']) ?></strong>
-                                    <?php include '../includes/cart-buttons.php'; ?>
+                                    <?php include __DIR__ . '/../includes/cart-buttons.php'; ?>
                                 </div>
                             <?php endforeach; ?>
 
@@ -185,7 +185,7 @@ $leftForFree = FREE_DELIVERY_FROM - $cart['subtotal'];
         <?php endif; ?>
     </main>
 
-    <?php include '../includes/footer.php'; ?>
+    <?php include __DIR__ . '/../includes/footer.php'; ?>
 
 </body>
 </html>

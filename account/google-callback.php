@@ -2,10 +2,10 @@
 // "Continue with Google", step 2: Google sends the visitor back here.
 // We ask Google who they are, then log them in.
 // New people go to google-signup.php to choose their account type and fill in their details.
-require '../includes/db.php';
+require __DIR__ . '/../includes/db.php';
 
 if (file_exists(dirname(__DIR__) . '/config/google-config.php')) {
-    require '../config/google-config.php';
+    require __DIR__ . '/../config/google-config.php';
 }
 
 // Go back to the login page and show a message

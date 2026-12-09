@@ -1,7 +1,7 @@
 <?php
 // Customer dashboard: search, categories, the current order, buy again and nearby shops.
-require '../includes/db.php';
-require '../includes/helpers.php';
+require __DIR__ . '/../includes/db.php';
+require __DIR__ . '/../includes/helpers.php';
 
 $user = requireRole($conn, 'customer');
 $firstName = explode(' ', $user['name'])[0];
@@ -84,7 +84,7 @@ $cart = loadCart($conn);
 </head>
 <body>
 
-    <?php include '../includes/top-bar.php'; ?>
+    <?php include __DIR__ . '/../includes/top-bar.php'; ?>
 
     <section class="welcome">
         <div class="container">
@@ -98,9 +98,18 @@ $cart = loadCart($conn);
             </form>
 
             <div class="perks">
-                <span>🚚 Free delivery from <?= money(FREE_DELIVERY_FROM) ?></span>
-                <span>🥬 Vegetables &amp; fruits by weight</span>
-                <span>💵 Cash on delivery</span>
+                <span>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17" r="3.5"/><circle cx="18.5" cy="17" r="3.5"/><path d="M5.5 17L9 10h6l3.5 7"/><path d="M9 10l3 7"/><path d="M15 10l-1.5-4H16"/></svg>
+                    Free delivery from <?= money(FREE_DELIVERY_FROM) ?>
+                </span>
+                <span>
+                    <img src="<?= BASE_URL ?>images/groceries/carrot.webp" alt="">
+                    Vegetables &amp; fruits by weight
+                </span>
+                <span>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg>
+                    Cash on delivery
+                </span>
             </div>
         </div>
     </section>
@@ -123,7 +132,7 @@ $cart = loadCart($conn);
         <nav class="chips">
             <a href="index.php" class="chip <?= $category === '' && $search === '' ? 'active' : '' ?>">All</a>
             <?php foreach (CATEGORIES as $name): ?>
-                <a href="index.php?category=<?= rawurlencode($name) ?>" class="chip <?= $category === $name ? 'active' : '' ?>"><?= CATEGORY_ICONS[$name] ?> <?= htmlspecialchars($name) ?></a>
+                <a href="index.php?category=<?= rawurlencode($name) ?>" class="chip <?= $category === $name ? 'active' : '' ?>"><?= categoryIcon($name) ?> <?= htmlspecialchars($name) ?></a>
             <?php endforeach; ?>
         </nav>
 
@@ -139,7 +148,7 @@ $cart = loadCart($conn);
                 <?php else: ?>
                     <div class="product-grid">
                         <?php foreach ($products as $product): ?>
-                            <?php include '../includes/product-card.php'; ?>
+                            <?php include __DIR__ . '/../includes/product-card.php'; ?>
                         <?php endforeach; ?>
                     </div>
                 <?php endif; ?>
@@ -150,7 +159,7 @@ $cart = loadCart($conn);
                     <h2>Buy again</h2>
                     <div class="product-grid">
                         <?php foreach ($buyAgain as $product): ?>
-                            <?php include '../includes/product-card.php'; ?>
+                            <?php include __DIR__ . '/../includes/product-card.php'; ?>
                         <?php endforeach; ?>
                     </div>
                 </section>
@@ -159,13 +168,13 @@ $cart = loadCart($conn);
             <?php if ($fresh): ?>
                 <section class="block">
                     <h2>
-                        🥬 Fresh vegetables &amp; fruits
+                        <?= categoryIcon('Vegetables') ?> Fresh vegetables &amp; fruits
                         <a href="index.php?category=Vegetables" class="clear-link">See all</a>
                     </h2>
                     <p class="block-note">Buy just what you need: 250 g, 500 g or 1 kg. The price changes with the weight.</p>
                     <div class="product-grid">
                         <?php foreach ($fresh as $product): ?>
-                            <?php include '../includes/product-card.php'; ?>
+                            <?php include __DIR__ . '/../includes/product-card.php'; ?>
                         <?php endforeach; ?>
                     </div>
                 </section>
@@ -180,7 +189,7 @@ $cart = loadCart($conn);
                 <?php else: ?>
                     <div class="shops">
                         <?php foreach ($shops as $i => $shop): ?>
-                            <?php include '../includes/shop-card.php'; ?>
+                            <?php include __DIR__ . '/../includes/shop-card.php'; ?>
                         <?php endforeach; ?>
                     </div>
                 <?php endif; ?>
@@ -188,9 +197,9 @@ $cart = loadCart($conn);
         <?php endif; ?>
     </main>
 
-    <?php include '../includes/cart-bar.php'; ?>
+    <?php include __DIR__ . '/../includes/cart-bar.php'; ?>
 
-    <?php include '../includes/footer.php'; ?>
+    <?php include __DIR__ . '/../includes/footer.php'; ?>
 
     <script src="<?= BASE_URL ?>js/weight.js"></script>
 </body>

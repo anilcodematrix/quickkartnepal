@@ -1,7 +1,7 @@
 <?php
-require '../includes/db.php';
-require '../includes/helpers.php';
-require_once '../includes/avatar.php';
+require __DIR__ . '/../includes/db.php';
+require __DIR__ . '/../includes/helpers.php';
+require_once __DIR__ . '/../includes/avatar.php';
 
 // Only logged in users can see this page
 if (!isset($_SESSION['user_id'])) {
@@ -199,7 +199,7 @@ if ($user['role'] === 'customer') {
 </head>
 <body>
 
-    <?php include '../includes/top-bar.php'; ?>
+    <?php include __DIR__ . '/../includes/top-bar.php'; ?>
 
     <section class="section container last-section">
         <h1 class="page-title">My profile</h1>
@@ -357,7 +357,7 @@ if ($user['role'] === 'customer') {
         <?php endif; ?>
     </section>
 
-    <?php include '../includes/footer.php'; ?>
+    <?php include __DIR__ . '/../includes/footer.php'; ?>
 
     <script src="<?= BASE_URL ?>js/password.js"></script>
 </body>

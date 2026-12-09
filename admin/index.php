@@ -1,9 +1,47 @@
 <?php
-// Admin console, in tabs: Overview, Orders, Users and Shops.
-require '../includes/db.php';
-require '../includes/helpers.php';
+// Admin console, in tabs: Overview, Orders, Users, Shops and Payouts.
+require __DIR__ . '/../includes/db.php';
+require __DIR__ . '/../includes/helpers.php';
 
 $user = requireRole($conn, 'admin');
+
+// Payouts: every week (Sunday to Saturday) QuickKart pays each shop for its delivered orders, minus commission.
+// Only finished weeks can be paid, so no new order can still come into a paid week.
+$thisWeek = weekStart('today');
+$week = weekStartSql('o.delivered_at');
+$payoutFrom = "FROM order_shops os
+               JOIN orders o ON o.order_id = os.order_id
+               JOIN shops s ON s.shop_id = os.shop_id
+               LEFT JOIN users u ON u.user_id = s.user_id
+               LEFT JOIN payouts p ON p.shop_id = os.shop_id AND p.week_start = $week
+               WHERE os.status = 'ready' AND o.status = 'delivered' AND p.payout_id IS NULL AND $week < ?";
+
+// ---------- Mark a shop's week as paid ----------
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'paid') {
+    $shopId = (int) ($_POST['shop_id'] ?? 0);
+    $weekStart = $_POST['week_start'] ?? '';
+    $validWeek = preg_match('/^\d{4}-\d{2}-\d{2}$/', $weekStart) && weekStart($weekStart) === $weekStart;
+
+    // Work out the amount again here, so the page can't send a wrong number
+    $stmt = mysqli_prepare($conn, "SELECT COALESCE(SUM(os.subtotal - os.commission), 0) $payoutFrom AND os.shop_id = ? AND $week = ?");
+    mysqli_stmt_bind_param($stmt, 'sis', $thisWeek, $shopId, $weekStart);
+    mysqli_stmt_execute($stmt);
+    $amount = (int) mysqli_fetch_row(mysqli_stmt_get_result($stmt))[0];
+
+    if (!tokenOk()) {
+        flash('Please try again.', 'error');
+    } elseif (!$validWeek || $amount <= 0) {
+        flash('There is nothing to pay for that week. It may be paid already.', 'error');
+    } else {
+        $stmt = mysqli_prepare($conn, 'INSERT IGNORE INTO payouts (shop_id, week_start, amount) VALUES (?, ?, ?)');
+        mysqli_stmt_bind_param($stmt, 'isi', $shopId, $weekStart, $amount);
+        mysqli_stmt_execute($stmt);
+        flash('Marked as paid: ' . money($amount) . ' for ' . weekLabel($weekStart) . '.');
+    }
+
+    header('Location: index.php?tab=payouts');
+    exit;
+}
 
 // ---------- Give a shop to a vendor ----------
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'owner') {
@@ -34,8 +72,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'owner
     exit;
 }
 
-$tabs = ['overview' => 'Overview', 'orders' => 'Orders', 'users' => 'Users', 'shops' => 'Shops'];
+$tabs = ['overview' => 'Overview', 'orders' => 'Orders', 'users' => 'Users', 'shops' => 'Shops', 'payouts' => 'Payouts'];
 $tab = isset($tabs[$_GET['tab'] ?? '']) ? $_GET['tab'] : 'overview';
+
+// Weeks that are finished but not paid yet, one row per shop and week (oldest first)
+$stmt = mysqli_prepare($conn, "SELECT os.shop_id, s.name AS shop, u.name AS owner, $week AS week_start, COUNT(*) AS orders,
+                                      SUM(os.subtotal) AS gross, SUM(os.commission) AS commission, SUM(os.subtotal - os.commission) AS net
+                               $payoutFrom
+                               GROUP BY os.shop_id, s.name, u.name, $week
+                               ORDER BY week_start, s.name");
+mysqli_stmt_bind_param($stmt, 's', $thisWeek);
+mysqli_stmt_execute($stmt);
+$unpaidWeeks = mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
 
 // Red numbers in the menu
 $waitingForRider = mysqli_fetch_row(mysqli_query($conn, "SELECT COUNT(*) FROM orders WHERE rider_id IS NULL AND status IN ('preparing', 'ready')"))[0];
@@ -46,6 +94,7 @@ $menu = [
     ['admin/index.php?tab=orders', 'Orders', $waitingForRider],
     ['admin/index.php?tab=users', 'Users', 0],
     ['admin/index.php?tab=shops', 'Shops', $shopsWithoutOwner],
+    ['admin/index.php?tab=payouts', 'Payouts', count($unpaidWeeks)],
 ];
 $page = 'admin/index.php?tab=' . $tab;
 $roleLabel = 'Admin console';
@@ -114,6 +163,13 @@ if ($tab === 'shops') {
                                                          WHERE role = 'vendor' AND user_id NOT IN (SELECT user_id FROM shops WHERE user_id IS NOT NULL)
                                                          ORDER BY name"), MYSQLI_ASSOC);
 }
+
+// ---------- Payouts ----------
+if ($tab === 'payouts') {
+    $toPay = array_sum(array_column($unpaidWeeks, 'net'));
+    $paid = mysqli_fetch_all(mysqli_query($conn, 'SELECT p.*, s.name AS shop FROM payouts p JOIN shops s ON s.shop_id = p.shop_id
+                                                  ORDER BY p.paid_at DESC LIMIT 20'), MYSQLI_ASSOC);
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -128,7 +184,7 @@ if ($tab === 'shops') {
 <body class="panel-page">
 <div class="panel-layout">
 
-    <?php include '../includes/sidebar.php'; ?>
+    <?php include __DIR__ . '/../includes/sidebar.php'; ?>
 
     <main class="panel-main">
         <header class="panel-top">
@@ -138,7 +194,8 @@ if ($tab === 'shops') {
                     <?php if ($tab === 'overview'): ?>QuickKart Nepal at a glance · <?= date('l, j M Y') ?>
                     <?php elseif ($tab === 'orders'): ?>Every order on QuickKart. Click one to see it.
                     <?php elseif ($tab === 'users'): ?>Customers, vendors, riders and admins.
-                    <?php else: ?>Kirana shops and who owns them.
+                    <?php elseif ($tab === 'shops'): ?>Kirana shops and who owns them.
+                    <?php else: ?>Weekly payments to shops for their delivered orders.
                     <?php endif; ?>
                 </p>
             </div>
@@ -289,7 +346,7 @@ if ($tab === 'shops') {
                 <?php endif; ?>
             </section>
 
-        <?php else: ?>
+        <?php elseif ($tab === 'shops'): ?>
             <section class="box table-box">
                 <table class="table">
                     <thead>
@@ -328,6 +385,76 @@ if ($tab === 'shops') {
                 </table>
             </section>
             <p class="note">A vendor can own one shop. Vendors who sign up can also make their own shop from their dashboard.</p>
+
+        <?php else: ?>
+            <section class="box table-box">
+                <div class="box-head">
+                    <h2>Waiting for payment</h2>
+                    <?php if ($unpaidWeeks): ?>
+                        <strong><?= money($toPay) ?> in all</strong>
+                    <?php endif; ?>
+                </div>
+                <p class="note payout-note">
+                    Riders collect cash from customers. Each finished week (Sunday to Saturday), pay every shop its delivered orders
+                    minus the <?= COMMISSION_PERCENT ?>% commission, then press "Mark as paid". The current week (<?= weekLabel($thisWeek) ?>) can be paid after Saturday.
+                </p>
+                <?php if (!$unpaidWeeks): ?>
+                    <p class="empty">Nothing to pay. Every finished week is paid.</p>
+                <?php else: ?>
+                    <table class="table">
+                        <thead>
+                            <tr><th>Shop</th><th>Week</th><th>Orders</th><th>Sales</th><th>Commission</th><th>Pay the shop</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($unpaidWeeks as $row): ?>
+                                <tr>
+                                    <td>
+                                        <strong><?= htmlspecialchars($row['shop']) ?></strong>
+                                        <small><?= $row['owner'] ? htmlspecialchars($row['owner']) : 'No owner' ?></small>
+                                    </td>
+                                    <td><?= weekLabel($row['week_start']) ?></td>
+                                    <td><?= $row['orders'] ?></td>
+                                    <td><?= money($row['gross']) ?></td>
+                                    <td>− <?= money($row['commission']) ?></td>
+                                    <td><strong><?= money($row['net']) ?></strong></td>
+                                    <td>
+                                        <form method="post" action="index.php">
+                                            <?= tokenField() ?>
+                                            <input type="hidden" name="shop_id" value="<?= $row['shop_id'] ?>">
+                                            <input type="hidden" name="week_start" value="<?= $row['week_start'] ?>">
+                                            <button type="submit" name="action" value="paid" class="btn btn-green"
+                                                    onclick="return confirm('Mark <?= money($row['net']) ?> to <?= htmlspecialchars(addslashes($row['shop'])) ?> as paid?')">Mark as paid</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                <?php endif; ?>
+            </section>
+
+            <section class="box table-box" id="payouts">
+                <h2>Paid recently</h2>
+                <?php if (!$paid): ?>
+                    <p class="empty">No payouts yet.</p>
+                <?php else: ?>
+                    <table class="table">
+                        <thead>
+                            <tr><th>Shop</th><th>Week</th><th>Amount</th><th>Paid on</th></tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($paid as $row): ?>
+                                <tr>
+                                    <td><strong><?= htmlspecialchars($row['shop']) ?></strong></td>
+                                    <td><?= weekLabel($row['week_start']) ?></td>
+                                    <td><?= money($row['amount']) ?></td>
+                                    <td><span class="status status-green">Paid <?= date('j M Y', strtotime($row['paid_at'])) ?></span></td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                <?php endif; ?>
+            </section>
         <?php endif; ?>
     </main>
 

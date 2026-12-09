@@ -1,8 +1,8 @@
 <?php
 // One order: where it is now, the delivery code, the rider, and what was bought from each shop.
 // The customer sees their own orders. The admin can see every order.
-require '../includes/db.php';
-require '../includes/helpers.php';
+require __DIR__ . '/../includes/db.php';
+require __DIR__ . '/../includes/helpers.php';
 
 $user = requireRole($conn, ['customer', 'admin']);
 $isAdmin = $user['role'] === 'admin';
@@ -84,7 +84,7 @@ if ($order['status'] === 'delivered') {
 }
 $active = !in_array($order['status'], ['delivered', 'cancelled']);
 
-require_once '../includes/avatar.php';
+require_once __DIR__ . '/../includes/avatar.php';
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -101,7 +101,7 @@ require_once '../includes/avatar.php';
 </head>
 <body>
 
-    <?php include '../includes/top-bar.php'; ?>
+    <?php include __DIR__ . '/../includes/top-bar.php'; ?>
 
     <main class="container page-body">
         <a href="<?= $isAdmin ? BASE_URL . 'admin/index.php?tab=orders' : BASE_URL . 'account/profile.php#orders' ?>" class="back-link">← <?= $isAdmin ? 'All orders' : 'My orders' ?></a>
@@ -213,7 +213,7 @@ require_once '../includes/avatar.php';
         </div>
     </main>
 
-    <?php include '../includes/footer.php'; ?>
+    <?php include __DIR__ . '/../includes/footer.php'; ?>
 
 </body>
 </html>

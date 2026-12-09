@@ -1,8 +1,8 @@
 <?php
 // Rider page, made for a phone screen.
 // The rider takes one job at a time: collect from each shop, then bring it to the customer.
-require '../includes/db.php';
-require '../includes/helpers.php';
+require __DIR__ . '/../includes/db.php';
+require __DIR__ . '/../includes/helpers.php';
 
 $user = requireRole($conn, 'rider');
 $riderId = $user['user_id'];
@@ -127,7 +127,7 @@ $history = mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
 </head>
 <body>
 
-    <?php include '../includes/top-bar.php'; ?>
+    <?php include __DIR__ . '/../includes/top-bar.php'; ?>
 
     <main class="rider-page">
         <?= showFlash() ?>

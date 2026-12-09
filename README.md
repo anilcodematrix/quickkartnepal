@@ -7,9 +7,9 @@ Right now the project has:
 - a home page, sign up / log in (also with Google) and forgot password
 - **customers**: search products and shops, browse by category, a cart with items from many shops, checkout with cash on delivery, order tracking with a 4 digit delivery code, cancel an order, "Buy again"
 - **vegetables and fruits by weight**: the customer picks 250 g, 500 g or 1 kg and the price changes with the weight
-- **vendors**: set up a shop, add products with photos and stock (by piece or by weight), accept / reject / pack orders, open or close the shop, today's sales and low stock alerts
+- **vendors**: set up a shop, add products with photos and stock (by piece or by weight), accept / reject / pack orders, open or close the shop, a sales chart for this week, low stock and near expiry alerts, sales & payouts, and a demand forecast
 - **riders**: take a job, collect from each shop, deliver with the customer's code, today's earnings
-- **admin**: sales and commission, all orders, all users, and giving a shop with no owner to a vendor
+- **admin**: sales and commission, all orders, all users, giving a shop with no owner to a vendor, and weekly payouts to shops
 
 Khalti and eSewa are shown as "coming soon". More features will be added step by step.
 
@@ -30,6 +30,47 @@ Settings (in `includes/helpers.php`): 10% commission for QuickKart, NPR 49 deliv
 - The same product can be in the cart twice with different weights (for example 1 × 500 g and 2 × 250 g).
 - The stock of these products is saved in grams. A weight the shop does not have enough of is greyed out.
 - Low stock warning: 5 or fewer pieces, or 2 kg or less for products sold by weight.
+
+## Vendor dashboard
+
+- **Dashboard**: today's sales and orders, the next payout, a chart of this week's sales next to last week's,
+  new orders (with how long each one has been waiting), and **Needs attention**: products that are out of stock,
+  low on stock, close to their expiry date or expired.
+- **Products**: each product can have a **reorder point** (warn me when stock falls to this) and an **expiry date**.
+  Without a reorder point the normal low stock rule is used. Products that expire within 7 days are shown in yellow, expired ones in red.
+- **Sales & payouts**: this month's sales, orders, average basket and how fast the shop accepts orders,
+  sales in the last 6 months, the busiest days and hours, the top 5 products, and the weekly payout statement
+  (it can be downloaded as a CSV file for Excel).
+- **Demand forecast**: choose a product, 7 / 14 / 30 days and how many days the supplier takes. The page shows:
+  - a chart of the daily sales of the last 28 days and the forecast for the next days
+  - how much to order now, and the **reorder point**, with the formula
+  - **Use as reorder point** saves it on the product. **Print purchase order** prints only the order (or saves it as a PDF).
+
+### How the forecast works
+
+The forecast needs at least 21 days of sales history for the product. It tries 5 simple methods:
+
+1. Same as yesterday
+2. Average of the last 7 days
+3. Same day last week (shops sell more on some days, like Saturday)
+4. Exponential smoothing (each new day counts 30%)
+5. Trend line (linear regression over the last 28 days)
+
+Each method guesses every one of the last 14 days from the days before it. The page measures how far off each one was
+(MAE, mean absolute error) and uses the most accurate one. The maths is in `includes/forecast.php`.
+
+- Safety stock = 1.65 × standard deviation of daily sales (last 28 days) × √(days the supplier takes). 1.65 covers about 95 out of 100 waits.
+- Reorder point = expected sales while waiting for the supplier + safety stock.
+- To order = expected sales for the chosen days + safety stock − stock now.
+- Amounts are rounded up to whole pieces, or to whole kg for products sold by weight.
+
+## Weekly payouts
+
+Orders are cash on delivery, so the rider collects the money and QuickKart pays each shop once a week.
+
+- A week runs from Sunday to Saturday. A shop gets its delivered orders minus the 10% commission.
+- The admin opens **Payouts**, pays the shop, and presses **Mark as paid**. Only finished weeks can be paid.
+- The vendor sees each week as **This week**, **Waiting for payment** or **Paid** on the Sales & payouts page.
 
 ## Built with
 
@@ -105,7 +146,7 @@ QuickKartNepal/
 ├── index.php      home page
 ├── account/       log in, sign up, log out, forgot password, Google sign in, my profile
 ├── customer/      customer pages: dashboard, shop, cart, checkout, order
-├── vendor/        vendor pages: dashboard, orders, products, my shop
+├── vendor/        vendor pages: dashboard, orders, products, demand forecast, sales & payouts, my shop
 ├── rider/         rider page
 ├── admin/         admin console
 ├── includes/      pieces of PHP that the pages use (database, helpers, top bar, cards ...)
@@ -160,9 +201,11 @@ QuickKartNepal/
 
 | File | What it does |
 |---|---|
-| `index.php` | Vendor dashboard: today's numbers, new orders, low stock |
+| `index.php` | Vendor dashboard: today's numbers, next payout, sales chart for this week, new orders, needs attention |
 | `orders.php` | Vendor orders in tabs, with accept, reject and packed |
-| `products.php` | Vendor products: table, add, edit, delete, stock, sold by piece or by weight |
+| `products.php` | Vendor products: table, add, edit, delete, stock, sold by piece or by weight, reorder point, expiry date |
+| `forecast.php` | Demand forecast: sales chart and forecast, reorder point, how much to order, print a purchase order |
+| `analytics.php` | Sales & payouts: month numbers, sales by month, busy hours, top products, weekly payouts (CSV download) |
 | `shop.php` | Set up the shop, change its details, open or close it |
 
 ### `rider/` and `admin/`
@@ -170,14 +213,16 @@ QuickKartNepal/
 | File | What it does |
 |---|---|
 | `rider/index.php` | Rider page (made for phones): earnings, current job, jobs near you, last deliveries |
-| `admin/index.php` | Admin console: overview, orders, users, shops |
+| `admin/index.php` | Admin console: overview, orders, users, shops, payouts |
 
 ### `includes/` (used by the pages)
 
 | File | What it does |
 |---|---|
-| `db.php` | Database connection |
-| `helpers.php` | Settings (commission, delivery fee, weights...) and small functions used on many pages: cart, money, stock, status labels, photo upload |
+| `db.php` | Database connection, `BASE_URL`, and Nepal time for PHP and MySQL |
+| `helpers.php` | Settings (commission, delivery fee, weights...) and small functions used on many pages: cart, money, stock, expiry, weeks, payouts, status labels, photo upload |
+| `charts.php` | Line chart, bar chart and busy hours grid, drawn as SVG (no chart library), each with "Show as table" |
+| `forecast.php` | The demand forecast maths: the 5 methods, testing them (MAE) and standard deviation |
 | `top-bar.php` | Top bar of the customer pages, with the cart button |
 | `sidebar.php` | Green menu on the left of the vendor and admin pages |
 | `footer.php` | Footer of the pages after login |
@@ -208,8 +253,9 @@ QuickKartNepal/
 | `js/password.js` | Adds an eye button to password boxes to show or hide the password |
 | `js/scene.js` | Tilts the 3D basket when the mouse moves |
 | `js/weight.js` | Changes the price when the customer picks 250 g, 500 g or 1 kg |
+| `js/charts.js` | Shows the numbers in a small box when you hover over (or tap) a chart |
 | `images/` | Logo, icons and grocery photos |
-| `images/auth/` | Basket and real grocery photos (credits in `images/auth/CREDITS.md`) |
+| `images/groceries/` | Basket and real grocery photos (credits in `images/groceries/CREDITS.md`) |
 | `uploads/profile/` | Profile photos people upload (not uploaded to GitHub) |
 | `uploads/shops/`, `uploads/products/` | Shop and product photos vendors upload (not uploaded to GitHub) |
-| `database/database.sql` | Creates the database, the tables and the default admin account |
+| `database/database.sql` | Creates the database, the tables (users, shops, products, orders, order_shops, order_items, payouts) and the default admin account |

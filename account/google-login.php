@@ -1,10 +1,10 @@
 <?php
 // "Continue with Google", step 1: send the visitor to Google's sign in page.
 // Google then sends them back to google-callback.php.
-require '../includes/db.php';
+require __DIR__ . '/../includes/db.php';
 
 if (file_exists(dirname(__DIR__) . '/config/google-config.php')) {
-    require '../config/google-config.php';
+    require __DIR__ . '/../config/google-config.php';
 }
 
 if (!defined('GOOGLE_CLIENT_ID') || GOOGLE_CLIENT_ID === '' || GOOGLE_CLIENT_SECRET === '') {

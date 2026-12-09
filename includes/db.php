@@ -14,4 +14,9 @@ if (!$conn) {
 
 mysqli_set_charset($conn, 'utf8mb4');
 
+// Use Nepal time in both PHP and MySQL, so "today", weeks and "waiting 5 min" are the same in both.
+// (XAMPP's php.ini says Europe/Berlin, which is 4 h 45 min behind Nepal.)
+date_default_timezone_set('Asia/Kathmandu');
+mysqli_query($conn, "SET time_zone = '+05:45'");
+
 session_start();

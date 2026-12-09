@@ -1,7 +1,7 @@
 <?php
 // Forgot password, step 2: the link in the email opens this page.
 // If the code in the link is right and not older than 30 minutes, they choose a new password.
-require '../includes/db.php';
+require __DIR__ . '/../includes/db.php';
 
 // A random token we put in the form, so other websites cannot send it
 if (empty($_SESSION['token'])) {
@@ -60,7 +60,7 @@ if ($user && $_SERVER['REQUEST_METHOD'] === 'POST') {
 </head>
 <body>
     <div class="auth-page">
-        <?php include '../includes/auth-side.php'; ?>
+        <?php include __DIR__ . '/../includes/auth-side.php'; ?>
 
         <main class="auth-main">
             <div class="form-card">

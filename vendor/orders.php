@@ -1,8 +1,8 @@
 <?php
 // The vendor's orders, in tabs: New / Preparing / Ready / Completed / Cancelled.
 // Click an order to see its items and accept, reject or mark it as packed.
-require '../includes/db.php';
-require '../includes/helpers.php';
+require __DIR__ . '/../includes/db.php';
+require __DIR__ . '/../includes/helpers.php';
 
 $user = requireRole($conn, 'vendor');
 $shop = findShop($conn, $user['user_id']);
@@ -44,6 +44,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($action === 'reject') {
             returnStock($conn, $orderId, $shopId);
         }
+
+        // Remember when the shop accepted and packed it (for "average accept time" on Sales & payouts)
+        if ($action === 'accept' || $action === 'ready') {
+            $stmt = mysqli_prepare($conn, 'UPDATE order_shops SET accepted_at = COALESCE(accepted_at, NOW()),
+                                           ready_at = IF(status = \'ready\', NOW(), ready_at)
+                                           WHERE order_id = ? AND shop_id = ?');
+            mysqli_stmt_bind_param($stmt, 'ii', $orderId, $shopId);
+            mysqli_stmt_execute($stmt);
+        }
+
         updateOrderStatus($conn, $orderId);
 
         $messages = [
@@ -141,7 +151,7 @@ $canChange = $selected && in_array($selected['status'], ['placed', 'preparing', 
 <body class="panel-page">
 <div class="panel-layout">
 
-    <?php include '../includes/sidebar.php'; ?>
+    <?php include __DIR__ . '/../includes/sidebar.php'; ?>
 
     <main class="panel-main">
         <header class="panel-top">
@@ -168,7 +178,7 @@ $canChange = $selected && in_array($selected['status'], ['placed', 'preparing', 
                 <?php else: ?>
                     <table class="table">
                         <thead>
-                            <tr><th>Order</th><th>Customer</th><th>Items</th><th>Your part</th><th>Status</th></tr>
+                            <tr><th>Order</th><th>Customer and address</th><th>Items</th><th>Your part</th><th>Payment</th><th>Status</th></tr>
                         </thead>
                         <tbody>
                             <?php foreach ($orders as $order): ?>
@@ -183,6 +193,7 @@ $canChange = $selected && in_array($selected['status'], ['placed', 'preparing', 
                                     </td>
                                     <td><?= $order['items'] ?></td>
                                     <td><?= money($order['subtotal']) ?></td>
+                                    <td><span class="status status-blue">Cash</span></td>
                                     <td><?= partLabel($order) ?></td>
                                 </tr>
                             <?php endforeach; ?>

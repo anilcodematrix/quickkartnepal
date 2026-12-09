@@ -1,6 +1,6 @@
 <?php
 // After login everyone comes here, and goes on to the dashboard for their role.
-require '../includes/db.php';
+require __DIR__ . '/../includes/db.php';
 
 if (!isset($_SESSION['user_id'])) {
     header('Location: login.php');

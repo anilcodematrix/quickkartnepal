@@ -1,7 +1,9 @@
 <?php
-// Vendor dashboard: today's numbers, new orders to accept, and products running low.
-require '../includes/db.php';
-require '../includes/helpers.php';
+// Vendor dashboard: today's numbers, sales this week, new orders to accept,
+// and products that need attention (low stock or near their expiry date).
+require __DIR__ . '/../includes/db.php';
+require __DIR__ . '/../includes/helpers.php';
+require __DIR__ . '/../includes/charts.php';
 
 $user = requireRole($conn, 'vendor');
 $shop = findShop($conn, $user['user_id']);
@@ -24,14 +26,37 @@ mysqli_stmt_execute($stmt);
 $today = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
 $averageBasket = $today['orders'] ? round($today['sales'] / $today['orders']) : 0;
 
-// Money the shop gets for orders delivered this month (after QuickKart's commission)
-$stmt = mysqli_prepare($conn, "SELECT COALESCE(SUM(os.subtotal - os.commission), 0)
+// Money QuickKart still has to pay this shop (delivered orders after the commission, weeks not paid yet)
+$nextPayout = unpaidAmount($conn, $shopId);
+
+// Sales on each day of this week and last week (Sunday to Saturday), for the chart
+$thisWeek = weekStart('today');
+$lastWeek = date('Y-m-d', strtotime($thisWeek . ' -7 days'));
+$stmt = mysqli_prepare($conn, "SELECT DATE(o.created_at) AS day, SUM(os.subtotal) AS sales
                                FROM order_shops os JOIN orders o ON o.order_id = os.order_id
-                               WHERE os.shop_id = ? AND os.status = 'ready' AND o.status = 'delivered'
-                               AND o.delivered_at >= DATE_FORMAT(CURDATE(), '%Y-%m-01')");
-mysqli_stmt_bind_param($stmt, 'i', $shopId);
+                               WHERE os.shop_id = ? AND os.status != 'rejected' AND o.status != 'cancelled'
+                               AND o.created_at >= ? AND o.created_at < ? + INTERVAL 14 DAY
+                               GROUP BY day");
+mysqli_stmt_bind_param($stmt, 'iss', $shopId, $lastWeek, $lastWeek);
 mysqli_stmt_execute($stmt);
-$earnedThisMonth = mysqli_fetch_row(mysqli_stmt_get_result($stmt))[0];
+$salesByDay = [];
+foreach (mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC) as $row) {
+    $salesByDay[$row['day']] = (int) $row['sales'];
+}
+
+$dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+$thisWeekSales = [];
+$lastWeekSales = [];
+for ($d = 0; $d < 7; $d++) {
+    $thisDay = date('Y-m-d', strtotime("$thisWeek +$d days"));
+    $lastDay = date('Y-m-d', strtotime("$lastWeek +$d days"));
+    // Days of this week that have not come yet stay empty, so the line stops at today
+    $thisWeekSales[] = $thisDay > date('Y-m-d') ? null : ($salesByDay[$thisDay] ?? 0);
+    $lastWeekSales[] = $salesByDay[$lastDay] ?? 0;
+}
+$thisWeekTotal = array_sum($thisWeekSales);
+// Last week up to the same day, so the two numbers are fair to compare
+$lastWeekSoFar = array_sum(array_slice($lastWeekSales, 0, (int) date('w') + 1));
 
 // New orders waiting for this shop to accept
 $stmt = mysqli_prepare($conn, "SELECT o.order_id, o.address, o.created_at, os.subtotal, u.name AS customer,
@@ -52,9 +77,10 @@ mysqli_stmt_bind_param($stmt, 'i', $shopId);
 mysqli_stmt_execute($stmt);
 $toPack = mysqli_fetch_row(mysqli_stmt_get_result($stmt))[0];
 
-// Products that are low or out of stock
-$stmt = mysqli_prepare($conn, 'SELECT product_id, name, unit, by_weight, stock FROM products
-                               WHERE shop_id = ? AND ' . LOW_STOCK_SQL . ' ORDER BY ' . OUT_OF_STOCK_SQL . ' DESC, name LIMIT 8');
+// Products that are low or out of stock, or near (or past) their expiry date
+$stmt = mysqli_prepare($conn, 'SELECT product_id, name, unit, by_weight, stock, reorder_point, expiry_date FROM products
+                               WHERE shop_id = ? AND (' . LOW_STOCK_SQL . ' OR ' . NEAR_EXPIRY_SQL . ')
+                               ORDER BY ' . OUT_OF_STOCK_SQL . ' DESC, expiry_date IS NULL, expiry_date, name LIMIT 8');
 mysqli_stmt_bind_param($stmt, 'i', $shopId);
 mysqli_stmt_execute($stmt);
 $lowProducts = mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
@@ -81,7 +107,7 @@ $firstName = explode(' ', $user['name'])[0];
 <body class="panel-page">
 <div class="panel-layout">
 
-    <?php include '../includes/sidebar.php'; ?>
+    <?php include __DIR__ . '/../includes/sidebar.php'; ?>
 
     <main class="panel-main">
         <header class="panel-top">
@@ -117,11 +143,26 @@ $firstName = explode(' ', $user['name'])[0];
                 <strong><?= money($averageBasket) ?></strong>
             </div>
             <div class="stat">
-                <span>Earned this month</span>
-                <strong><?= money($earnedThisMonth) ?></strong>
-                <small>After <?= COMMISSION_PERCENT ?>% commission</small>
+                <span>Next payout</span>
+                <strong><?= money($nextPayout) ?></strong>
+                <small>Paid weekly · after <?= COMMISSION_PERCENT ?>% commission · <a href="analytics.php#payouts">Details</a></small>
             </div>
         </div>
+
+        <section class="box chart-box">
+            <div class="box-head">
+                <h2>Sales this week</h2>
+                <a href="analytics.php">Sales &amp; payouts →</a>
+            </div>
+            <p class="chart-sum">
+                <strong><?= money($thisWeekTotal) ?></strong> so far this week
+                <span class="muted">· <?= money($lastWeekSoFar) ?> by this day last week</span>
+            </p>
+            <?php lineChart($dayNames, [
+                ['name' => 'This week', 'values' => $thisWeekSales],
+                ['name' => 'Last week', 'values' => $lastWeekSales],
+            ], 'money', 'Sales this week compared with last week', 1000); ?>
+        </section>
 
         <div class="panel-grid">
             <section class="box">
@@ -135,9 +176,13 @@ $firstName = explode(' ', $user['name'])[0];
                 <?php endif; ?>
 
                 <?php foreach ($newOrders as $order): ?>
+                    <?php $waited = (int) floor((time() - strtotime($order['created_at'])) / 60); ?>
                     <div class="new-order">
                         <a href="orders.php?id=<?= $order['order_id'] ?>" class="new-order-info">
-                            <strong>#<?= $order['order_id'] ?> · <?= htmlspecialchars($order['customer']) ?></strong>
+                            <strong>
+                                #<?= $order['order_id'] ?> · <?= htmlspecialchars($order['customer']) ?>
+                                <span class="status <?= $waited >= 3 ? 'status-yellow' : 'status-blue' ?>"><?= $waited < 1 ? 'Just now' : 'Waiting ' . $waited . ' min' ?></span>
+                            </strong>
                             <span class="muted"><?= $order['items'] ?> <?= $order['items'] == 1 ? 'item' : 'items' ?> · <?= money($order['subtotal']) ?> · Cash on delivery</span>
                             <span class="muted"><?= htmlspecialchars($order['address']) ?> · <?= date('g:i a', strtotime($order['created_at'])) ?></span>
                         </a>
@@ -166,7 +211,7 @@ $firstName = explode(' ', $user['name'])[0];
                 </div>
 
                 <?php if (!$lowProducts): ?>
-                    <p class="empty">All products have enough stock.</p>
+                    <p class="empty">All products have enough stock, and nothing is near its expiry date.</p>
                 <?php endif; ?>
 
                 <?php foreach ($lowProducts as $product): ?>
@@ -175,8 +220,16 @@ $firstName = explode(' ', $user['name'])[0];
                             <strong><?= htmlspecialchars($product['name']) ?></strong>
                             <span class="muted"><?= $product['by_weight'] ? 'Sold by weight' : htmlspecialchars($product['unit']) ?></span>
                         </span>
-                        <?= inStock($product) ? '<span class="status status-yellow">' . stockText($product) . ' left</span>' : '<span class="status status-red">Out of stock</span>' ?>
-                        <a href="products.php?edit=<?= $product['product_id'] ?>" class="btn btn-outline">Add stock</a>
+                        <?php if (expiryStatus($product)): ?>
+                            <?= expiryLabel($product) ?>
+                            <a href="products.php?edit=<?= $product['product_id'] ?>#product-form" class="btn btn-outline">Lower price</a>
+                        <?php elseif (!inStock($product)): ?>
+                            <span class="status status-red">Out of stock</span>
+                            <a href="products.php?edit=<?= $product['product_id'] ?>#product-form" class="btn btn-outline">Add stock</a>
+                        <?php else: ?>
+                            <span class="status status-yellow"><?= stockText($product) ?> left</span>
+                            <a href="products.php?edit=<?= $product['product_id'] ?>#product-form" class="btn btn-outline">Add stock</a>
+                        <?php endif; ?>
                     </div>
                 <?php endforeach; ?>
             </section>
@@ -184,5 +237,6 @@ $firstName = explode(' ', $user['name'])[0];
     </main>
 
 </div>
+<script src="<?= BASE_URL ?>js/charts.js"></script>
 </body>
 </html>

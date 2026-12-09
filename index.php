@@ -1,6 +1,6 @@
 <?php
 // Home page. Anyone can see it.
-require 'includes/db.php';
+require __DIR__ . '/includes/db.php';
 $loggedIn = isset($_SESSION['user_id']);
 
 // The 4 nearest shops
@@ -68,15 +68,15 @@ $shopCount = mysqli_fetch_row(mysqli_query($conn, 'SELECT COUNT(*) FROM shops'))
 
                 <!-- Small row of groceries for screens too narrow for the basket -->
                 <div class="hero-art">
-                    <img src="<?= BASE_URL ?>images/auth/milk-packet.webp" alt="">
-                    <img src="<?= BASE_URL ?>images/auth/tomato.webp" alt="">
-                    <img src="<?= BASE_URL ?>images/auth/egg.webp" alt="">
-                    <img src="<?= BASE_URL ?>images/auth/onion.webp" alt="">
-                    <img src="<?= BASE_URL ?>images/auth/banana.webp" alt="">
+                    <img src="<?= BASE_URL ?>images/groceries/milk-packet.webp" alt="">
+                    <img src="<?= BASE_URL ?>images/groceries/tomato.webp" alt="">
+                    <img src="<?= BASE_URL ?>images/groceries/egg.webp" alt="">
+                    <img src="<?= BASE_URL ?>images/groceries/onion.webp" alt="">
+                    <img src="<?= BASE_URL ?>images/groceries/banana.webp" alt="">
                 </div>
             </div>
 
-            <?php include 'includes/basket-scene.php'; ?>
+            <?php include __DIR__ . '/includes/basket-scene.php'; ?>
 
             <div class="login-card">
                 <?php if ($loggedIn): ?>
@@ -147,7 +147,7 @@ $shopCount = mysqli_fetch_row(mysqli_query($conn, 'SELECT COUNT(*) FROM shops'))
         <?php else: ?>
             <div class="shops">
                 <?php foreach ($shops as $i => $shop): ?>
-                    <?php include 'includes/shop-card.php'; ?>
+                    <?php include __DIR__ . '/includes/shop-card.php'; ?>
                 <?php endforeach; ?>
             </div>
         <?php endif; ?>
@@ -166,9 +166,9 @@ $shopCount = mysqli_fetch_row(mysqli_query($conn, 'SELECT COUNT(*) FROM shops'))
             <a href="<?= BASE_URL ?>account/register.php?role=vendor" class="btn btn-white">Become a vendor</a>
 
             <div class="panel-art">
-                <img src="<?= BASE_URL ?>images/auth/milk-packet.webp" alt="" class="art-milk">
-                <img src="<?= BASE_URL ?>images/auth/egg.webp" alt="" class="art-egg">
-                <img src="<?= BASE_URL ?>images/auth/tomato.webp" alt="" class="art-tomato">
+                <img src="<?= BASE_URL ?>images/groceries/milk-packet.webp" alt="" class="art-milk">
+                <img src="<?= BASE_URL ?>images/groceries/egg.webp" alt="" class="art-egg">
+                <img src="<?= BASE_URL ?>images/groceries/tomato.webp" alt="" class="art-tomato">
             </div>
         </div>
 

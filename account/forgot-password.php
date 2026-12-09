@@ -1,9 +1,9 @@
 <?php
 // Forgot password, step 1: the visitor types their email and we email them a link.
 // The link opens reset-password.php, where they choose a new password.
-require '../includes/db.php';
-require '../includes/mail.php';
-require '../includes/reset-email.php';
+require __DIR__ . '/../includes/db.php';
+require __DIR__ . '/../includes/mail.php';
+require __DIR__ . '/../includes/reset-email.php';
 
 // Already logged in
 if (isset($_SESSION['user_id'])) {
@@ -75,7 +75,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 </head>
 <body>
     <div class="auth-page">
-        <?php include '../includes/auth-side.php'; ?>
+        <?php include __DIR__ . '/../includes/auth-side.php'; ?>
 
         <main class="auth-main">
             <div class="form-card">

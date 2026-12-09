@@ -12,9 +12,9 @@
 
     <!-- Small picture for phones, where the big scene is hidden -->
     <div class="mobile-art">
-        <img src="<?= BASE_URL ?>images/auth/milk-packet.webp" alt="" class="m-milk">
-        <img src="<?= BASE_URL ?>images/auth/tomato.webp" alt="" class="m-tomato">
-        <img src="<?= BASE_URL ?>images/auth/egg.webp" alt="" class="m-egg">
+        <img src="<?= BASE_URL ?>images/groceries/milk-packet.webp" alt="" class="m-milk">
+        <img src="<?= BASE_URL ?>images/groceries/tomato.webp" alt="" class="m-tomato">
+        <img src="<?= BASE_URL ?>images/groceries/egg.webp" alt="" class="m-egg">
     </div>
 
     <div class="auth-text">

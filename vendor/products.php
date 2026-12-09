@@ -1,7 +1,7 @@
 <?php
 // The vendor's products: a table of everything they sell, and a form to add or change a product.
-require '../includes/db.php';
-require '../includes/helpers.php';
+require __DIR__ . '/../includes/db.php';
+require __DIR__ . '/../includes/helpers.php';
 
 $user = requireRole($conn, 'vendor');
 $shop = findShop($conn, $user['user_id']);
@@ -15,7 +15,8 @@ $shopId = $shop['shop_id'];
 $error = '';
 
 // The product being changed (?edit=5), or an empty form for a new one
-$product = ['product_id' => 0, 'name' => '', 'name_np' => '', 'category' => '', 'price' => '', 'unit' => '', 'by_weight' => 0, 'stock' => '', 'photo' => null];
+$product = ['product_id' => 0, 'name' => '', 'name_np' => '', 'category' => '', 'price' => '', 'unit' => '', 'by_weight' => 0, 'stock' => '',
+            'reorder_point' => null, 'expiry_date' => null, 'photo' => null];
 
 $editId = (int) ($_POST['product_id'] ?? $_GET['edit'] ?? 0);
 if ($editId) {
@@ -33,6 +34,9 @@ if ($editId) {
 
 // What the stock box shows: kg for products sold by weight (the database keeps grams)
 $stockInput = $product['by_weight'] ? round($product['stock'] / 1000, 2) : $product['stock'];
+// The same for "Reorder when stock is at" (empty = the normal rule)
+$reorderInput = $product['reorder_point'] === null ? '' : ($product['by_weight'] ? round($product['reorder_point'] / 1000, 2) : $product['reorder_point']);
+$expiryInput = $product['expiry_date'] ?? '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
@@ -58,6 +62,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $product['by_weight'] = ($_POST['sold_by'] ?? '') === 'weight' ? 1 : 0;
         $product['unit'] = $product['by_weight'] ? '1 kg' : trim($_POST['unit'] ?? '');
         $stockInput = trim($_POST['stock'] ?? '');
+        $reorderInput = trim($_POST['reorder_point'] ?? '');
+        $expiryInput = trim($_POST['expiry_date'] ?? '');
+        $expiryParts = explode('-', $expiryInput);
 
         // Another product of this shop with the same name?
         $stmt = mysqli_prepare($conn, 'SELECT product_id FROM products WHERE shop_id = ? AND name = ? AND product_id != ?');
@@ -79,6 +86,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = 'Stock must be a number of kg, like 12.5 (0 means out of stock).';
         } elseif (!$product['by_weight'] && (!ctype_digit($stockInput) || $stockInput > 10000)) {
             $error = 'Stock must be a whole number, like 25 (0 means out of stock).';
+        } elseif ($reorderInput !== '' && $product['by_weight'] && (!is_numeric($reorderInput) || $reorderInput < 0 || $reorderInput > 10000)) {
+            $error = '"Reorder when stock is at" must be a number of kg, like 3, or empty.';
+        } elseif ($reorderInput !== '' && !$product['by_weight'] && (!ctype_digit($reorderInput) || $reorderInput > 10000)) {
+            $error = '"Reorder when stock is at" must be a whole number, like 10, or empty.';
+        } elseif ($expiryInput !== '' && (count($expiryParts) !== 3 || !checkdate((int) $expiryParts[1], (int) $expiryParts[2], (int) $expiryParts[0]))) {
+            $error = 'Please choose a real expiry date, or leave it empty.';
         } else {
             [$photo, $error] = savePhoto($_FILES['photo'] ?? null, 'products', 'product_' . $shopId);
         }
@@ -88,10 +101,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $price = (int) $product['price'];
             // Sold by weight: 12.5 kg is saved as 12500 grams
             $stock = $product['by_weight'] ? (int) round($stockInput * 1000) : (int) $stockInput;
+            $reorder = $reorderInput === '' ? null : ($product['by_weight'] ? (int) round($reorderInput * 1000) : (int) $reorderInput);
+            $expiry = $expiryInput === '' ? null : $expiryInput;
 
             if ($product['product_id']) {
-                $stmt = mysqli_prepare($conn, 'UPDATE products SET name = ?, name_np = ?, category = ?, price = ?, unit = ?, by_weight = ?, stock = ? WHERE product_id = ? AND shop_id = ?');
-                mysqli_stmt_bind_param($stmt, 'sssisiiii', $product['name'], $nameNp, $product['category'], $price, $product['unit'], $product['by_weight'], $stock, $product['product_id'], $shopId);
+                $stmt = mysqli_prepare($conn, 'UPDATE products SET name = ?, name_np = ?, category = ?, price = ?, unit = ?, by_weight = ?, stock = ?,
+                                               reorder_point = ?, expiry_date = ? WHERE product_id = ? AND shop_id = ?');
+                mysqli_stmt_bind_param($stmt, 'sssisiiisii', $product['name'], $nameNp, $product['category'], $price, $product['unit'], $product['by_weight'], $stock,
+                                       $reorder, $expiry, $product['product_id'], $shopId);
                 mysqli_stmt_execute($stmt);
 
                 // A new photo, or "remove photo" ticked
@@ -104,8 +121,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 flash($product['name'] . ' was saved.');
             } else {
-                $stmt = mysqli_prepare($conn, 'INSERT INTO products (shop_id, name, name_np, category, price, unit, by_weight, stock, photo) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
-                mysqli_stmt_bind_param($stmt, 'isssisiis', $shopId, $product['name'], $nameNp, $product['category'], $price, $product['unit'], $product['by_weight'], $stock, $photo);
+                $stmt = mysqli_prepare($conn, 'INSERT INTO products (shop_id, name, name_np, category, price, unit, by_weight, stock, reorder_point, expiry_date, photo)
+                                               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+                mysqli_stmt_bind_param($stmt, 'isssisiiiss', $shopId, $product['name'], $nameNp, $product['category'], $price, $product['unit'], $product['by_weight'], $stock,
+                                       $reorder, $expiry, $photo);
                 mysqli_stmt_execute($stmt);
 
                 flash($product['name'] . ' was added. Customers can see it now.');
@@ -120,8 +139,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // ---------- The table ----------
 $filters = [
     'all' => ['All', ''],
-    'low' => ['Low stock', ' AND ' . LOW_STOCK_SQL . ' AND NOT (' . OUT_OF_STOCK_SQL . ')'],
+    'low' => ['Reorder', ' AND ' . LOW_STOCK_SQL . ' AND NOT (' . OUT_OF_STOCK_SQL . ')'],
     'out' => ['Out of stock', ' AND ' . OUT_OF_STOCK_SQL],
+    'expiry' => ['Near expiry', ' AND ' . NEAR_EXPIRY_SQL],
 ];
 $show = isset($filters[$_GET['show'] ?? '']) ? $_GET['show'] : 'all';
 
@@ -149,7 +169,7 @@ $menu = vendorMenu($conn, $shop);
 <body class="panel-page">
 <div class="panel-layout">
 
-    <?php include '../includes/sidebar.php'; ?>
+    <?php include __DIR__ . '/../includes/sidebar.php'; ?>
 
     <main class="panel-main">
         <header class="panel-top">
@@ -179,7 +199,7 @@ $menu = vendorMenu($conn, $shop);
                 <?php else: ?>
                     <table class="table">
                         <thead>
-                            <tr><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th></th></tr>
+                            <tr><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th>Expiry</th><th></th></tr>
                         </thead>
                         <tbody>
                             <?php foreach ($products as $row): ?>
@@ -204,11 +224,12 @@ $menu = vendorMenu($conn, $shop);
                                         <?php if (!inStock($row)): ?>
                                             <span class="status status-red">Out of stock</span>
                                         <?php elseif (isLowStock($row)): ?>
-                                            <span class="status status-yellow"><?= stockText($row) ?> · Low</span>
+                                            <span class="status status-yellow"><?= stockText($row) ?> · Reorder</span>
                                         <?php else: ?>
                                             <span class="status status-green"><?= stockText($row) ?></span>
                                         <?php endif; ?>
                                     </td>
+                                    <td><?= expiryLabel($row) ?: '<small>—</small>' ?></td>
                                     <td><a href="products.php?show=<?= $show ?>&edit=<?= $row['product_id'] ?>#product-form">Edit</a></td>
                                 </tr>
                             <?php endforeach; ?>
@@ -274,6 +295,22 @@ $menu = vendorMenu($conn, $shop);
                     <label for="stock"><span class="for-piece">How many in stock</span><span class="for-weight">Stock in kg</span></label>
                     <input type="number" name="stock" id="stock" value="<?= htmlspecialchars($stockInput) ?>" min="0" max="10000" step="any" placeholder="25" required>
                     <p class="note for-weight">You can write part of a kg, like 12.5. Customers can't buy more than this.</p>
+
+                    <div class="two-fields">
+                        <div>
+                            <label for="reorder_point">Reorder when stock is at <span class="optional">(optional)</span></label>
+                            <input type="number" name="reorder_point" id="reorder_point" value="<?= htmlspecialchars($reorderInput) ?>" min="0" max="10000" step="any"
+                                   placeholder="<?= $product['by_weight'] ? round(LOW_STOCK_GRAMS / 1000) : LOW_STOCK ?>">
+                        </div>
+                        <div>
+                            <label for="expiry_date">Expiry date <span class="optional">(optional)</span></label>
+                            <input type="date" name="expiry_date" id="expiry_date" value="<?= htmlspecialchars($expiryInput) ?>">
+                        </div>
+                    </div>
+                    <p class="note">
+                        <span class="for-piece">Empty means <?= LOW_STOCK ?> pieces.</span><span class="for-weight">In kg. Empty means <?= round(LOW_STOCK_GRAMS / 1000) ?> kg.</span>
+                        The product shows "Reorder" at this level, and "Near expiry" <?= NEAR_EXPIRY_DAYS ?> days before the expiry date.
+                    </p>
 
                     <label for="photo">Photo <span class="optional">(optional, up to 2 MB)</span></label>
                     <?php if ($product['photo'] && file_exists(dirname(__DIR__) . '/' . $product['photo'])): ?>

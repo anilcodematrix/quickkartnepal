@@ -1,5 +1,5 @@
 <?php
-require '../includes/db.php';
+require __DIR__ . '/../includes/db.php';
 
 // A message from Google sign in (google-login.php / google-callback.php)
 $error = $_SESSION['login_error'] ?? '';
@@ -45,7 +45,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 </head>
 <body>
     <div class="auth-page">
-        <?php include '../includes/auth-side.php'; ?>
+        <?php include __DIR__ . '/../includes/auth-side.php'; ?>
 
         <main class="auth-main">
             <div class="form-card">

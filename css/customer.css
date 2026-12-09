@@ -1305,11 +1305,52 @@ img.product-img {
 }
 
 .perks span {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
     padding: 6px 12px;
     border-radius: 20px;
     background: rgba(255, 255, 255, 0.1);
     font-size: 13px;
     color: #DCFCE7;
+}
+
+.perks svg {
+    width: 16px;
+    height: 16px;
+    color: #86EFAC;
+}
+
+.perks img {
+    width: 18px;
+    height: 18px;
+    object-fit: contain;
+}
+
+/* Real photo before a category name (category buttons and headings).
+   The light green circle keeps white things like rice and soap visible on white. */
+.cat-icon {
+    width: 26px;
+    height: 26px;
+    padding: 2px;
+    border-radius: 50%;
+    background: #EEF5EF;
+    object-fit: contain;
+    vertical-align: middle;
+}
+
+.chip .cat-icon {
+    margin: -4px 4px -4px -8px;
+}
+
+.chip.active .cat-icon {
+    background: #fff;
+}
+
+h2 .cat-icon {
+    width: 34px;
+    height: 34px;
+    margin-right: 4px;
 }
 
 .chip-count {

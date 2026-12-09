@@ -15,15 +15,31 @@ const LOW_STOCK_GRAMS = 2000;     // for products sold by weight: 2 kg or less i
 const WEIGHTS = [250, 500, 1000];
 
 const CATEGORIES = ['Vegetables', 'Fruits', 'Dairy & Eggs', 'Rice & Dal', 'Kitchen Basics', 'Snacks', 'Household'];
-const CATEGORY_ICONS = [
-    'Vegetables' => '🥬', 'Fruits' => '🍌', 'Dairy & Eggs' => '🥛', 'Rice & Dal' => '🍚',
-    'Kitchen Basics' => '🧂', 'Snacks' => '🍪', 'Household' => '🧼',
+// A real photo for each category, from images/groceries/ (credits are in CREDITS.md there)
+const CATEGORY_PHOTOS = [
+    'Vegetables' => 'carrot.webp', 'Fruits' => 'banana.webp', 'Dairy & Eggs' => 'milk-packet.webp',
+    'Rice & Dal' => 'rice.webp', 'Kitchen Basics' => 'salt.webp', 'Snacks' => 'bread.webp', 'Household' => 'soap.webp',
 ];
 
+// The small round photo shown before a category name
+function categoryIcon($name)
+{
+    if (!isset(CATEGORY_PHOTOS[$name])) {
+        return '';
+    }
+
+    return '<img src="' . BASE_URL . 'images/groceries/' . CATEGORY_PHOTOS[$name] . '" alt="" class="cat-icon">';
+}
+
 // Parts of SQL for the products table, so every page decides "low" and "out of stock" the same way.
+// "Low" uses the product's own reorder point if the vendor set one, otherwise 5 pieces or 2 kg.
 // A product sold by weight is out of stock when less than the smallest weight (250 g) is left.
-const LOW_STOCK_SQL = 'stock <= IF(by_weight = 1, ' . LOW_STOCK_GRAMS . ', ' . LOW_STOCK . ')';
+const LOW_STOCK_SQL = 'stock <= COALESCE(reorder_point, IF(by_weight = 1, ' . LOW_STOCK_GRAMS . ', ' . LOW_STOCK . '))';
 const OUT_OF_STOCK_SQL = 'stock < IF(by_weight = 1, ' . WEIGHTS[0] . ', 1)';
+
+// Stock that goes bad within this many days shows as "Near expiry"
+const NEAR_EXPIRY_DAYS = 7;
+const NEAR_EXPIRY_SQL = 'expiry_date IS NOT NULL AND expiry_date <= CURDATE() + INTERVAL ' . NEAR_EXPIRY_DAYS . ' DAY';
 
 // ---------- Logged in user ----------
 
@@ -175,9 +191,75 @@ function inStock($product)
     return $product['by_weight'] ? $product['stock'] >= WEIGHTS[0] : $product['stock'] > 0;
 }
 
+// The stock level at which a product needs more: its own reorder point, or 5 pieces / 2 kg
+function reorderPoint($product)
+{
+    if (isset($product['reorder_point']) && $product['reorder_point'] !== null) {
+        return (int) $product['reorder_point'];
+    }
+
+    return $product['by_weight'] ? LOW_STOCK_GRAMS : LOW_STOCK;
+}
+
 function isLowStock($product)
 {
-    return $product['stock'] <= ($product['by_weight'] ? LOW_STOCK_GRAMS : LOW_STOCK);
+    return $product['stock'] <= reorderPoint($product);
+}
+
+// 'expired', 'near' (within 7 days) or '' when the product has no expiry problem
+function expiryStatus($product)
+{
+    if (empty($product['expiry_date'])) {
+        return '';
+    }
+
+    $daysLeft = (strtotime($product['expiry_date']) - strtotime(date('Y-m-d'))) / 86400;
+    if ($daysLeft < 0) {
+        return 'expired';
+    }
+
+    return $daysLeft <= NEAR_EXPIRY_DAYS ? 'near' : '';
+}
+
+// Coloured label for the expiry date: "Expired 3 Dec", "Expires 12 Dec"
+function expiryLabel($product)
+{
+    $status = expiryStatus($product);
+    $date = date('j M', strtotime($product['expiry_date'] ?? 'now'));
+
+    if ($status === 'expired') {
+        return '<span class="status status-red">Expired ' . $date . '</span>';
+    }
+    if ($status === 'near') {
+        return '<span class="status status-yellow">Expires ' . $date . '</span>';
+    }
+
+    return empty($product['expiry_date']) ? '' : '<span class="muted">Expires ' . $date . '</span>';
+}
+
+// ---------- Weeks (for payouts) ----------
+
+// The Sunday a week starts on (in Nepal the week starts on Sunday), as 'Y-m-d'
+function weekStart($date)
+{
+    $time = strtotime(date('Y-m-d', strtotime($date)));
+    return date('Y-m-d', $time - date('w', $time) * 86400);
+}
+
+// "8 – 14 Dec" for the week that starts on $start
+function weekLabel($start)
+{
+    $from = strtotime($start);
+    $to = $from + 6 * 86400;
+    return date('M', $from) === date('M', $to)
+        ? date('j', $from) . ' – ' . date('j M', $to)
+        : date('j M', $from) . ' – ' . date('j M', $to);
+}
+
+// The same Sunday-start week in SQL, for a DATETIME column
+function weekStartSql($column)
+{
+    return "DATE_SUB(DATE($column), INTERVAL DAYOFWEEK($column) - 1 DAY)";
 }
 
 // ---------- Photos ----------
@@ -372,23 +454,64 @@ function findShop($conn, $userId)
     return mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
 }
 
-// Menu of the vendor pages, with red numbers for new orders and low stock
+// Menu of the vendor pages, with red numbers for new orders and for products that need attention
+// (low stock, or near / past their expiry date)
 function vendorMenu($conn, $shop)
 {
     $stmt = mysqli_prepare($conn, "SELECT
             (SELECT COUNT(*) FROM order_shops os JOIN orders o ON o.order_id = os.order_id
              WHERE os.shop_id = ? AND os.status = 'new' AND o.status != 'cancelled'),
-            (SELECT COUNT(*) FROM products WHERE shop_id = ? AND " . LOW_STOCK_SQL . ")");
+            (SELECT COUNT(*) FROM products WHERE shop_id = ? AND (" . LOW_STOCK_SQL . " OR " . NEAR_EXPIRY_SQL . "))");
     mysqli_stmt_bind_param($stmt, 'ii', $shop['shop_id'], $shop['shop_id']);
     mysqli_stmt_execute($stmt);
-    [$newOrders, $lowProducts] = mysqli_fetch_row(mysqli_stmt_get_result($stmt));
+    [$newOrders, $attention] = mysqli_fetch_row(mysqli_stmt_get_result($stmt));
 
     return [
         ['vendor/index.php', 'Dashboard', 0],
         ['vendor/orders.php', 'Orders', $newOrders],
-        ['vendor/products.php', 'Products', $lowProducts],
+        ['vendor/products.php', 'Products', $attention],
+        ['vendor/forecast.php', 'Demand forecast', 0],
+        ['vendor/analytics.php', 'Sales & payouts', 0],
         ['vendor/shop.php', 'My shop', 0],
     ];
+}
+
+// ---------- Payouts ----------
+
+// A shop's money by week: its delivered orders minus the commission, newest week first.
+// Each row: week_start, orders, gross, commission, net, paid_at (NULL = QuickKart has not paid it yet).
+// Note: GROUP BY uses $week, not the name week_start. MySQL would read that name as the
+// payouts.week_start column (empty for unpaid weeks) and put every unpaid week in one row.
+function shopPayouts($conn, $shopId, $limit = 8)
+{
+    $week = weekStartSql('o.delivered_at');
+    $stmt = mysqli_prepare($conn, "SELECT $week AS week_start, COUNT(*) AS orders, SUM(os.subtotal) AS gross,
+                                          SUM(os.commission) AS commission, SUM(os.subtotal - os.commission) AS net,
+                                          MAX(p.paid_at) AS paid_at
+                                   FROM order_shops os
+                                   JOIN orders o ON o.order_id = os.order_id
+                                   LEFT JOIN payouts p ON p.shop_id = os.shop_id AND p.week_start = $week
+                                   WHERE os.shop_id = ? AND os.status = 'ready' AND o.status = 'delivered'
+                                   GROUP BY $week
+                                   ORDER BY week_start DESC
+                                   LIMIT ?");
+    mysqli_stmt_bind_param($stmt, 'ii', $shopId, $limit);
+    mysqli_stmt_execute($stmt);
+    return mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
+}
+
+// Money QuickKart still has to pay the shop (every week that is not paid yet)
+function unpaidAmount($conn, $shopId)
+{
+    $week = weekStartSql('o.delivered_at');
+    $stmt = mysqli_prepare($conn, "SELECT COALESCE(SUM(os.subtotal - os.commission), 0)
+                                   FROM order_shops os
+                                   JOIN orders o ON o.order_id = os.order_id
+                                   LEFT JOIN payouts p ON p.shop_id = os.shop_id AND p.week_start = $week
+                                   WHERE os.shop_id = ? AND os.status = 'ready' AND o.status = 'delivered' AND p.payout_id IS NULL");
+    mysqli_stmt_bind_param($stmt, 'i', $shopId);
+    mysqli_stmt_execute($stmt);
+    return (int) mysqli_fetch_row(mysqli_stmt_get_result($stmt))[0];
 }
 
 // ---------- Orders ----------

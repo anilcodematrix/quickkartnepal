@@ -1,7 +1,7 @@
 <?php
 // One shop's page: its details and all its products, grouped by category.
-require '../includes/db.php';
-require '../includes/helpers.php';
+require __DIR__ . '/../includes/db.php';
+require __DIR__ . '/../includes/helpers.php';
 
 $user = requireRole($conn, 'customer');
 
@@ -55,7 +55,7 @@ $cart = loadCart($conn);
 </head>
 <body>
 
-    <?php include '../includes/top-bar.php'; ?>
+    <?php include __DIR__ . '/../includes/top-bar.php'; ?>
 
     <main class="container page-body">
         <a href="index.php" class="back-link">← All shops</a>
@@ -99,20 +99,20 @@ $cart = loadCart($conn);
             <nav class="chips">
                 <?php foreach ($groups as $name => $products): ?>
                     <a href="#<?= categoryAnchor($name) ?>" class="chip">
-                        <?= CATEGORY_ICONS[$name] ?? '' ?> <?= htmlspecialchars($name) ?> <span class="chip-count"><?= count($products) ?></span>
+                        <?= categoryIcon($name) ?> <?= htmlspecialchars($name) ?> <span class="chip-count"><?= count($products) ?></span>
                     </a>
                 <?php endforeach; ?>
             </nav>
 
             <?php foreach ($groups as $name => $products): ?>
                 <section class="block" id="<?= categoryAnchor($name) ?>">
-                    <h2><?= CATEGORY_ICONS[$name] ?? '' ?> <?= htmlspecialchars($name) ?></h2>
+                    <h2><?= categoryIcon($name) ?> <?= htmlspecialchars($name) ?></h2>
                     <?php if ($name === 'Vegetables' || $name === 'Fruits'): ?>
                         <p class="block-note">Choose 250 g, 500 g or 1 kg. The price changes with the weight.</p>
                     <?php endif; ?>
                     <div class="product-grid">
                         <?php foreach ($products as $product): ?>
-                            <?php include '../includes/product-card.php'; ?>
+                            <?php include __DIR__ . '/../includes/product-card.php'; ?>
                         <?php endforeach; ?>
                     </div>
                 </section>
@@ -120,9 +120,9 @@ $cart = loadCart($conn);
         <?php endif; ?>
     </main>
 
-    <?php include '../includes/cart-bar.php'; ?>
+    <?php include __DIR__ . '/../includes/cart-bar.php'; ?>
 
-    <?php include '../includes/footer.php'; ?>
+    <?php include __DIR__ . '/../includes/footer.php'; ?>
 
     <script src="<?= BASE_URL ?>js/weight.js"></script>
 </body>

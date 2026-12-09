@@ -3,7 +3,7 @@
 // google-callback.php sends them here with their Google name and email.
 // They must choose customer, shop owner or rider and fill in their details.
 // The account is made only when they send this form.
-require '../includes/db.php';
+require __DIR__ . '/../includes/db.php';
 
 // Already logged in
 if (isset($_SESSION['user_id'])) {
@@ -93,7 +93,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 </head>
 <body>
     <div class="auth-page">
-        <?php include '../includes/auth-side.php'; ?>
+        <?php include __DIR__ . '/../includes/auth-side.php'; ?>
 
         <main class="auth-main">
             <div class="form-card">
@@ -122,7 +122,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <label for="phone">Mobile number</label>
                     <input type="tel" name="phone" id="phone" class="field icon-phone" placeholder="98XXXXXXXX" value="<?= htmlspecialchars($phone) ?>" maxlength="10" pattern="9[0-9]{9}" title="10 digit mobile number, like 98XXXXXXXX" required>
 
-                    <?php include '../includes/role-cards.php'; ?>
+                    <?php include __DIR__ . '/../includes/role-cards.php'; ?>
 
                     <button type="submit" class="btn-primary">Create my account</button>
                 </form>

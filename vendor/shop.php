@@ -1,7 +1,7 @@
 <?php
 // The vendor's shop: set it up the first time, then change its details or open / close it.
-require '../includes/db.php';
-require '../includes/helpers.php';
+require __DIR__ . '/../includes/db.php';
+require __DIR__ . '/../includes/helpers.php';
 
 $user = requireRole($conn, 'vendor');
 $shop = findShop($conn, $user['user_id']);
@@ -106,7 +106,7 @@ $menu = $shop ? vendorMenu($conn, $shop) : [['vendor/shop.php', 'Set up shop', 0
 <body class="panel-page">
 <div class="panel-layout">
 
-    <?php include '../includes/sidebar.php'; ?>
+    <?php include __DIR__ . '/../includes/sidebar.php'; ?>
 
     <main class="panel-main">
         <header class="panel-top">

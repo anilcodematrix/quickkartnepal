@@ -77,24 +77,32 @@ ALTER TABLE shops
 -- by_weight = 1: sold by weight, like vegetables and fruits. The customer chooses 250 g, 500 g or 1 kg.
 --   Then price is the price of 1 kg, and stock is in grams (12.5 kg = 12500).
 -- by_weight = 0: sold by piece or packet. stock is how many there are.
+-- reorder_point: when stock is this much or less, the product shows as "Reorder" (grams for products sold by weight).
+--   Empty (NULL) means the normal rule: 5 pieces, or 2 kg for products sold by weight.
+-- expiry_date: when the current stock goes bad (optional). It shows as "Near expiry" 7 days before.
 CREATE TABLE IF NOT EXISTS products (
-    product_id INT AUTO_INCREMENT PRIMARY KEY,
-    shop_id    INT NOT NULL,
-    name       VARCHAR(100) NOT NULL,
-    name_np    VARCHAR(100),
-    category   VARCHAR(30) NOT NULL,
-    price      INT NOT NULL,
-    unit       VARCHAR(20) NOT NULL,
-    by_weight  TINYINT(1) NOT NULL DEFAULT 0,
-    stock      INT NOT NULL DEFAULT 0,
-    photo      VARCHAR(255),
-    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    product_id    INT AUTO_INCREMENT PRIMARY KEY,
+    shop_id       INT NOT NULL,
+    name          VARCHAR(100) NOT NULL,
+    name_np       VARCHAR(100),
+    category      VARCHAR(30) NOT NULL,
+    price         INT NOT NULL,
+    unit          VARCHAR(20) NOT NULL,
+    by_weight     TINYINT(1) NOT NULL DEFAULT 0,
+    stock         INT NOT NULL DEFAULT 0,
+    reorder_point INT,
+    expiry_date   DATE,
+    photo         VARCHAR(255),
+    created_at    DATETIME DEFAULT CURRENT_TIMESTAMP,
     UNIQUE (shop_id, name),
     FOREIGN KEY (shop_id) REFERENCES shops (shop_id) ON DELETE CASCADE
 );
 
 -- For databases made with an older copy of this file. Safe to run more than once.
-ALTER TABLE products ADD COLUMN IF NOT EXISTS by_weight TINYINT(1) NOT NULL DEFAULT 0 AFTER unit;
+ALTER TABLE products
+    ADD COLUMN IF NOT EXISTS by_weight     TINYINT(1) NOT NULL DEFAULT 0 AFTER unit,
+    ADD COLUMN IF NOT EXISTS reorder_point INT AFTER stock,
+    ADD COLUMN IF NOT EXISTS expiry_date   DATE AFTER reorder_point;
 
 -- One order from a customer. It can have items from more than one shop:
 -- one rider collects from every shop and brings everything together.
@@ -130,6 +138,7 @@ CREATE TABLE IF NOT EXISTS orders (
 -- Each shop's part of an order. Every shop accepts (or rejects) and packs its own part.
 -- status: new, accepted, ready, rejected
 -- commission is the 10% that QuickKart keeps from this shop's part.
+-- accepted_at and ready_at: when the shop accepted and packed its part (for "average accept time").
 CREATE TABLE IF NOT EXISTS order_shops (
     order_shop_id INT AUTO_INCREMENT PRIMARY KEY,
     order_id      INT NOT NULL,
@@ -137,8 +146,27 @@ CREATE TABLE IF NOT EXISTS order_shops (
     status        ENUM('new', 'accepted', 'ready', 'rejected') NOT NULL DEFAULT 'new',
     subtotal      INT NOT NULL,
     commission    INT NOT NULL,
+    accepted_at   DATETIME,
+    ready_at      DATETIME,
     UNIQUE (order_id, shop_id),
     FOREIGN KEY (order_id) REFERENCES orders (order_id) ON DELETE CASCADE,
+    FOREIGN KEY (shop_id) REFERENCES shops (shop_id) ON DELETE CASCADE
+);
+
+-- For databases made with an older copy of this file. Safe to run more than once.
+ALTER TABLE order_shops
+    ADD COLUMN IF NOT EXISTS accepted_at DATETIME AFTER commission,
+    ADD COLUMN IF NOT EXISTS ready_at    DATETIME AFTER accepted_at;
+
+-- Money QuickKart pays each shop once a week: its delivered orders minus the 10% commission.
+-- week_start is the Sunday the week starts. A row here means the admin has paid that week.
+CREATE TABLE IF NOT EXISTS payouts (
+    payout_id  INT AUTO_INCREMENT PRIMARY KEY,
+    shop_id    INT NOT NULL,
+    week_start DATE NOT NULL,
+    amount     INT NOT NULL,
+    paid_at    DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (shop_id, week_start),
     FOREIGN KEY (shop_id) REFERENCES shops (shop_id) ON DELETE CASCADE
 );
 

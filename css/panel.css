@@ -266,6 +266,18 @@
     padding: 16px 24px;
 }
 
+/* A heading or note above the table, in line with the table text */
+.table-box > .box-head,
+.table-box > h2,
+.table-box > .note {
+    padding: 0 16px;
+}
+
+.table-box > .box-head,
+.table-box > h2 {
+    margin-top: 12px;
+}
+
 .table {
     width: 100%;
     border-collapse: collapse;
@@ -778,4 +790,404 @@
 
 .table td small.weight-note {
     color: #12803F;
+}
+
+/* ---------- Charts (includes/charts.php) ---------- */
+/* Green = the main numbers, blue dashed = the numbers they are compared with */
+
+.chart {
+    margin: 0;
+}
+
+.chart svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+}
+
+.chart .grid {
+    stroke: #EEF0EC;
+    stroke-width: 1;
+}
+
+.chart .grid.base {
+    stroke: #D1D5DB;
+}
+
+.chart .axis {
+    font-size: 11px;
+    fill: #6B7280;
+}
+
+.chart .line {
+    fill: none;
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+
+.chart .line-1 { stroke: #12803F; }
+.chart .line-2 { stroke: #2563EB; stroke-dasharray: 6 5; }
+
+.chart .dot {
+    stroke: #fff;
+    stroke-width: 2;
+}
+
+.chart .dot-1 { fill: #12803F; }
+.chart .dot-2 { fill: #2563EB; }
+
+.chart .end-label {
+    font-size: 12px;
+    font-weight: 600;
+    fill: #374151;
+}
+
+.chart .hit {
+    fill: transparent;
+}
+
+.chart .crosshair {
+    stroke: #9CA3AF;
+    stroke-width: 1;
+    opacity: 0;
+}
+
+.chart .hover-col:hover .crosshair {
+    opacity: 1;
+}
+
+.chart .bar {
+    fill: #12803F;
+}
+
+.chart .hover-bar:hover .bar {
+    fill: #0B5E2D;
+}
+
+.chart-legend {
+    display: flex;
+    gap: 18px;
+    margin-bottom: 6px;
+    font-size: 13px;
+    color: #374151;
+}
+
+.chart-legend .key::before {
+    content: "";
+    display: inline-block;
+    width: 18px;
+    margin-right: 6px;
+    vertical-align: middle;
+    border-top: 2px solid #12803F;
+}
+
+.chart-legend .key-2::before {
+    border-top: 2px dashed #2563EB;
+}
+
+.chart-table {
+    margin-top: 8px;
+    font-size: 13px;
+}
+
+.chart-table summary {
+    cursor: pointer;
+    color: #6B7280;
+}
+
+.chart-table .table {
+    margin-top: 8px;
+}
+
+/* The small box with numbers (js/charts.js) */
+.chart-tip {
+    position: fixed;
+    z-index: 50;
+    max-width: 280px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: #1F2937;
+    color: #fff;
+    font-size: 12px;
+    line-height: 1.4;
+    pointer-events: none;
+}
+
+/* Busy hours grid */
+.heatmap-wrap {
+    overflow-x: auto;
+}
+
+.heatmap {
+    border-collapse: separate;
+    border-spacing: 2px;
+    font-size: 11px;
+    color: #6B7280;
+}
+
+.heatmap th {
+    padding: 0 4px;
+    font-weight: 500;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.heatmap td {
+    min-width: 20px;
+    height: 18px;
+    border-radius: 3px;
+}
+
+.heatmap td:hover {
+    outline: 2px solid #073B1F;
+}
+
+.heatmap-key {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    margin: 8px 0 0;
+    font-size: 12px;
+    color: #6B7280;
+}
+
+.heatmap-key span {
+    width: 14px;
+    height: 10px;
+    border-radius: 2px;
+}
+
+.heatmap-key span:first-of-type { margin-left: 6px; }
+.heatmap-key span:last-of-type { margin-right: 6px; }
+
+/* "Sales this week" box on the vendor dashboard */
+.chart-box {
+    margin-bottom: 20px;
+}
+
+.chart-sum {
+    margin: -4px 0 12px;
+    font-size: 14px;
+    color: #374151;
+}
+
+.chart-sum strong {
+    font-size: 18px;
+    color: #111827;
+}
+
+.new-order-info strong .status {
+    margin-left: 6px;
+    font-size: 11px;
+    vertical-align: middle;
+}
+
+/* ---------- Sales & payouts page ---------- */
+.busy-box,
+#payouts {
+    margin-top: 20px;
+}
+
+.payout-note {
+    margin: -4px 0 12px;
+}
+
+.top-product {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid #F1F3EF;
+}
+
+.top-product:last-child {
+    border-bottom: 0;
+}
+
+.top-rank {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #EEF5EF;
+    color: #12803F;
+    font-size: 13px;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.top-name {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+    min-width: 0;
+}
+
+.top-bar {
+    height: 6px;
+    margin-top: 4px;
+    border-radius: 3px;
+    background: #F1F3EF;
+}
+
+.top-bar span {
+    display: block;
+    height: 100%;
+    border-radius: 3px;
+    background: #12803F;
+}
+
+/* ---------- Demand forecast page ---------- */
+.forecast-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 16px 24px;
+    margin-bottom: 20px;
+}
+
+.forecast-filters label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #4B5563;
+}
+
+.forecast-filters select {
+    min-width: 200px;
+    padding: 9px 10px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    background: #fff;
+    font-family: inherit;
+    font-size: 15px;
+}
+
+/* 7 / 14 / 30 days: radio buttons that look like tabs */
+.day-choice {
+    display: flex;
+    gap: 4px;
+    padding: 3px;
+    border-radius: 10px;
+    background: #EEF1EC;
+}
+
+.day-choice label {
+    position: relative;
+    margin: 0;
+}
+
+.day-choice input {
+    position: absolute;
+    opacity: 0;
+}
+
+.day-choice span {
+    display: block;
+    padding: 7px 14px;
+    border-radius: 8px;
+    color: #4B5563;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.day-choice input:checked + span {
+    background: #073B1F;
+    color: #fff;
+}
+
+.day-choice input:focus-visible + span {
+    outline: 2px solid #12803F;
+    outline-offset: 2px;
+}
+
+.reorder-card h2 {
+    margin-top: 0;
+}
+
+.big-number {
+    margin: 4px 0 0;
+    font-size: 34px;
+    font-weight: 800;
+    color: #12803F;
+}
+
+.reorder-card > .muted {
+    margin: 0 0 14px;
+    font-size: 14px;
+}
+
+.reorder-card .bill {
+    padding: 6px 0;
+    border-top: 1px solid #E5E7EB;
+    border-bottom: 1px solid #E5E7EB;
+    font-size: 14px;
+}
+
+.reorder-card .bill-line {
+    padding: 5px 0;
+}
+
+.formula {
+    margin: 14px 0 8px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: #F6F8F5;
+    font-size: 13px;
+    line-height: 1.6;
+    color: #374151;
+}
+
+.reorder-card form {
+    margin-top: 14px;
+}
+
+.reorder-card form + .btn-full {
+    margin-top: 8px;
+}
+
+.methods-box {
+    margin-top: 20px;
+}
+
+.print-only {
+    display: none;
+}
+
+/* Printing the forecast page prints only the purchase order */
+@media print {
+    .panel-page {
+        background: #fff;
+    }
+
+    .panel-layout,
+    .panel-grid {
+        display: block;
+    }
+
+    .sidebar,
+    .panel-top,
+    .forecast-filters,
+    .panel-grid > section,
+    .methods-box,
+    .no-print,
+    .msg {
+        display: none !important;
+    }
+
+    .print-only {
+        display: block;
+        margin-bottom: 20px;
+    }
+
+    .reorder-card {
+        max-width: 480px;
+        border: 0;
+    }
 }
