@@ -4,11 +4,15 @@ desktop.ini
 .vscode/
 
 # Google keys (secret)
-google-config.php
+config/google-config.php
 
 # Gmail app password for emails (secret)
-mail-config.php
+config/mail-config.php
 
-# Photos that people upload
+# Photos that people upload (profile, product and shop photos)
 uploads/profile/*
 !uploads/profile/.gitkeep
+uploads/products/*
+!uploads/products/.gitkeep
+uploads/shops/*
+!uploads/shops/.gitkeep

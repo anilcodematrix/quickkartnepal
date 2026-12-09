@@ -1,6 +1,6 @@
 <?php
 // Home page. Anyone can see it.
-require 'db.php';
+require 'includes/db.php';
 $loggedIn = isset($_SESSION['user_id']);
 
 // The 4 nearest shops
@@ -16,15 +16,15 @@ $shopCount = mysqli_fetch_row(mysqli_query($conn, 'SELECT COUNT(*) FROM shops'))
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>QuickKart Nepal</title>
-    <link rel="stylesheet" href="home.css">
-    <link rel="stylesheet" href="scene.css">
+    <link rel="stylesheet" href="<?= BASE_URL ?>css/home.css">
+    <link rel="stylesheet" href="<?= BASE_URL ?>css/scene.css">
 </head>
 <body class="home">
 
     <header class="nav">
         <div class="container nav-inner">
             <a href="index.php" class="brand">
-                <img src="images/logo.svg" alt="" class="brand-icon">
+                <img src="<?= BASE_URL ?>images/logo.svg" alt="" class="brand-icon">
                 QuickKart <span class="red">Nepal</span>
             </a>
 
@@ -37,13 +37,13 @@ $shopCount = mysqli_fetch_row(mysqli_query($conn, 'SELECT COUNT(*) FROM shops'))
 
             <div class="nav-buttons">
                 <?php if ($loggedIn): ?>
-                    <a href="dashboard.php" class="btn btn-green">Dashboard</a>
-                    <a href="logout.php" class="btn btn-outline hide-phone">Log out</a>
+                    <a href="<?= BASE_URL ?>account/dashboard.php" class="btn btn-green">Dashboard</a>
+                    <a href="<?= BASE_URL ?>account/logout.php" class="btn btn-outline hide-phone">Log out</a>
                 <?php else: ?>
-                    <a href="register.php?role=vendor" class="btn btn-outline hide-phone">Become a vendor</a>
-                    <a href="register.php?role=rider" class="btn btn-green hide-phone">Become a rider</a>
+                    <a href="<?= BASE_URL ?>account/register.php?role=vendor" class="btn btn-outline hide-phone">Become a vendor</a>
+                    <a href="<?= BASE_URL ?>account/register.php?role=rider" class="btn btn-green hide-phone">Become a rider</a>
                     <!-- Phones have no room for both, so they get one Log in button -->
-                    <a href="login.php" class="btn btn-green show-phone">Log in</a>
+                    <a href="<?= BASE_URL ?>account/login.php" class="btn btn-green show-phone">Log in</a>
                 <?php endif; ?>
             </div>
         </div>
@@ -59,39 +59,41 @@ $shopCount = mysqli_fetch_row(mysqli_query($conn, 'SELECT COUNT(*) FROM shops'))
                 <p class="lead">Order rice, dal, milk, eggs and vegetables from shops near you. Pay with Khalti, eSewa or cash when it arrives.</p>
 
                 <div class="stats">
-                    <div><strong><?= $shopCount ?></strong><span>kirana shops</span></div>
+                    <?php if ($shopCount > 0): ?>
+                        <div><strong><?= $shopCount ?></strong><span>kirana shops</span></div>
+                    <?php endif; ?>
                     <div><strong>~30 min</strong><span>delivery</span></div>
                     <div><strong>3 ways</strong><span>to pay</span></div>
                 </div>
 
                 <!-- Small row of groceries for screens too narrow for the basket -->
                 <div class="hero-art">
-                    <img src="images/auth/milk-packet.webp" alt="">
-                    <img src="images/auth/tomato.webp" alt="">
-                    <img src="images/auth/egg.webp" alt="">
-                    <img src="images/auth/onion.webp" alt="">
-                    <img src="images/auth/banana.webp" alt="">
+                    <img src="<?= BASE_URL ?>images/auth/milk-packet.webp" alt="">
+                    <img src="<?= BASE_URL ?>images/auth/tomato.webp" alt="">
+                    <img src="<?= BASE_URL ?>images/auth/egg.webp" alt="">
+                    <img src="<?= BASE_URL ?>images/auth/onion.webp" alt="">
+                    <img src="<?= BASE_URL ?>images/auth/banana.webp" alt="">
                 </div>
             </div>
 
-            <?php include 'basket-scene.php'; ?>
+            <?php include 'includes/basket-scene.php'; ?>
 
             <div class="login-card">
                 <?php if ($loggedIn): ?>
                     <h2>Namaste, <?= htmlspecialchars(explode(' ', $_SESSION['name'])[0]) ?></h2>
                     <p class="muted">You are logged in as a <?= htmlspecialchars($_SESSION['role']) ?>.</p>
-                    <a href="dashboard.php" class="btn-primary">Go to my dashboard</a>
+                    <a href="<?= BASE_URL ?>account/dashboard.php" class="btn-primary">Go to my dashboard</a>
                 <?php else: ?>
                     <h2>Welcome back</h2>
                     <p class="muted">Log in to order from shops near you.</p>
 
-                    <form method="post" action="login.php">
+                    <form method="post" action="<?= BASE_URL ?>account/login.php">
                         <label for="hero-email">Email</label>
                         <input type="email" id="hero-email" name="email" class="field icon-mail" placeholder="you@example.com" required>
 
                         <div class="label-row">
                             <label for="hero-password">Password</label>
-                            <a href="forgot-password.php">Forgot password?</a>
+                            <a href="<?= BASE_URL ?>account/forgot-password.php">Forgot password?</a>
                         </div>
                         <input type="password" id="hero-password" name="password" class="field icon-lock" placeholder="Your password" required>
 
@@ -99,12 +101,12 @@ $shopCount = mysqli_fetch_row(mysqli_query($conn, 'SELECT COUNT(*) FROM shops'))
                     </form>
 
                     <div class="divider">or</div>
-                    <a href="google-login.php" class="google-btn">
-                        <img src="images/google.svg" alt="">
+                    <a href="<?= BASE_URL ?>account/google-login.php" class="google-btn">
+                        <img src="<?= BASE_URL ?>images/google.svg" alt="">
                         Continue with Google
                     </a>
 
-                    <p class="small-text">New here? <a href="register.php">Create an account</a></p>
+                    <p class="small-text">New here? <a href="<?= BASE_URL ?>account/register.php">Create an account</a></p>
                 <?php endif; ?>
             </div>
         </div>
@@ -117,19 +119,19 @@ $shopCount = mysqli_fetch_row(mysqli_query($conn, 'SELECT COUNT(*) FROM shops'))
         <div class="steps">
             <div class="step">
                 <span class="step-num">1</span>
-                <img src="images/icon-search.svg" alt="" class="step-icon">
+                <img src="<?= BASE_URL ?>images/icon-search.svg" alt="" class="step-icon">
                 <h3>Pick nearby shops</h3>
                 <p>See the kirana shops around your home, nearest first.</p>
             </div>
             <div class="step">
                 <span class="step-num">2</span>
-                <img src="images/icon-cart.svg" alt="" class="step-icon">
+                <img src="<?= BASE_URL ?>images/icon-cart.svg" alt="" class="step-icon">
                 <h3>One cart, many shops</h3>
                 <p>Add rice from one shop and vegetables from another, all in the same order.</p>
             </div>
             <div class="step">
                 <span class="step-num">3</span>
-                <img src="images/icon-bike.svg" alt="" class="step-icon">
+                <img src="<?= BASE_URL ?>images/icon-bike.svg" alt="" class="step-icon">
                 <h3>Delivered in ~30 min</h3>
                 <p>A rider picks up from each shop and brings everything to your door.</p>
             </div>
@@ -140,11 +142,15 @@ $shopCount = mysqli_fetch_row(mysqli_query($conn, 'SELECT COUNT(*) FROM shops'))
         <p class="eyebrow">Shops</p>
         <h2>Popular shops near Tokha</h2>
 
-        <div class="shops">
-            <?php foreach ($shops as $i => $shop): ?>
-                <?php include 'shop-card.php'; ?>
-            <?php endforeach; ?>
-        </div>
+        <?php if (!$shops): ?>
+            <p class="no-shops">No shops yet. Own a kirana shop? <a href="<?= BASE_URL ?>account/register.php?role=vendor">Put it on QuickKart</a> and be the first.</p>
+        <?php else: ?>
+            <div class="shops">
+                <?php foreach ($shops as $i => $shop): ?>
+                    <?php include 'includes/shop-card.php'; ?>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
     </section>
 
     <section class="section container panels">
@@ -157,12 +163,12 @@ $shopCount = mysqli_fetch_row(mysqli_query($conn, 'SELECT COUNT(*) FROM shops'))
                 <li>Pay 10% only when an order is completed</li>
                 <li>Money paid to you every week</li>
             </ul>
-            <a href="register.php?role=vendor" class="btn btn-white">Become a vendor</a>
+            <a href="<?= BASE_URL ?>account/register.php?role=vendor" class="btn btn-white">Become a vendor</a>
 
             <div class="panel-art">
-                <img src="images/auth/milk-packet.webp" alt="" class="art-milk">
-                <img src="images/auth/egg.webp" alt="" class="art-egg">
-                <img src="images/auth/tomato.webp" alt="" class="art-tomato">
+                <img src="<?= BASE_URL ?>images/auth/milk-packet.webp" alt="" class="art-milk">
+                <img src="<?= BASE_URL ?>images/auth/egg.webp" alt="" class="art-egg">
+                <img src="<?= BASE_URL ?>images/auth/tomato.webp" alt="" class="art-tomato">
             </div>
         </div>
 
@@ -175,23 +181,23 @@ $shopCount = mysqli_fetch_row(mysqli_query($conn, 'SELECT COUNT(*) FROM shops'))
                 <li>Your location is shared only while delivering</li>
                 <li>You need a driving licence and citizenship</li>
             </ul>
-            <a href="register.php?role=rider" class="btn btn-white">Become a rider</a>
+            <a href="<?= BASE_URL ?>account/register.php?role=rider" class="btn btn-white">Become a rider</a>
 
-            <img src="images/icon-bike.svg" alt="" class="panel-bike">
+            <img src="<?= BASE_URL ?>images/icon-bike.svg" alt="" class="panel-bike">
         </div>
     </section>
 
     <footer class="footer">
         <div class="container footer-inner">
             <a href="index.php" class="brand">
-                <img src="images/logo.svg" alt="" class="brand-icon">
+                <img src="<?= BASE_URL ?>images/logo.svg" alt="" class="brand-icon">
                 QuickKart <span class="red">Nepal</span>
             </a>
             <p>© 2026 QuickKart Nepal · Final year project, Herald College</p>
         </div>
     </footer>
 
-    <script src="password.js"></script>
-    <script src="scene.js"></script>
+    <script src="<?= BASE_URL ?>js/password.js"></script>
+    <script src="<?= BASE_URL ?>js/scene.js"></script>
 </body>
 </html>
