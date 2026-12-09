@@ -1,0 +1,3 @@
+# Only the PHP pages use the files in this folder.
+# Nobody can open them straight from the browser.
+Require all denied

@@ -1,0 +1,549 @@
+/* Login and sign up pages: green picture side on the left, form on the right */
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: "Segoe UI", Arial, sans-serif;
+    color: #1F2937;
+    background: #F7F8F5;
+}
+
+.auth-page {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    min-height: 100vh;
+}
+
+/* ---------- Left side ---------- */
+
+.auth-side {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 36px 48px 44px;
+    overflow: hidden;
+    color: #fff;
+    background:
+        radial-gradient(circle at 25% 15%, rgba(34, 197, 94, 0.35), transparent 45%),
+        radial-gradient(circle at 85% 95%, rgba(18, 128, 63, 0.6), transparent 50%),
+        #073B1F;
+}
+
+/* Small dots in the background */
+.auth-side::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px);
+    background-size: 22px 22px;
+    pointer-events: none;
+}
+
+.auth-logo {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 22px;
+    font-weight: 700;
+    color: #fff;
+    text-decoration: none;
+}
+
+.auth-logo img {
+    width: 36px;
+    height: 36px;
+}
+
+.auth-logo span {
+    color: #FF4D6D;
+}
+
+.auth-text {
+    position: relative;
+}
+
+.auth-text h2 {
+    margin: 0 0 8px;
+    font-size: 30px;
+    line-height: 1.25;
+}
+
+.nepali {
+    margin: 0 0 18px;
+    font-size: 17px;
+    color: #BBF7D0;
+}
+
+.perks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.perks li {
+    padding: 7px 14px 7px 30px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.08) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2386EFAC' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") no-repeat 11px center / 13px;
+    font-size: 14px;
+}
+
+.mobile-art {
+    display: none;
+}
+
+/* ---------- Right side: the form ---------- */
+
+.auth-main {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 24px;
+}
+
+.form-card {
+    width: 100%;
+    max-width: 440px;
+    padding: 40px 36px;
+    border: 1px solid #ECEFE9;
+    border-radius: 20px;
+    background: #fff;
+    box-shadow: 0 24px 60px rgba(7, 59, 31, 0.08);
+    animation: rise 0.6s ease-out both;
+}
+
+@keyframes rise {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.form-card h1 {
+    margin: 0 0 6px;
+    font-size: 28px;
+    color: #0F172A;
+}
+
+.sub {
+    margin: 0 0 22px;
+    color: #6B7280;
+}
+
+label,
+.label {
+    display: block;
+    margin: 16px 0 6px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #374151;
+}
+
+.field {
+    width: 100%;
+    height: 48px;
+    padding: 0 14px 0 44px;
+    border: 1.5px solid #E3E7E1;
+    border-radius: 12px;
+    background: #FAFBF9 no-repeat 14px center / 18px;
+    font-family: inherit;
+    font-size: 15px;
+    color: #111827;
+    transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
+}
+
+.field:focus {
+    outline: none;
+    border-color: #16A34A;
+    background-color: #fff;
+    box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.15);
+}
+
+/* Small grey icons inside the boxes */
+.icon-user {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239CA3AF' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21c0-4 4-6 8-6s8 2 8 6'/%3E%3C/svg%3E");
+}
+
+.icon-mail {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239CA3AF' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='14' rx='2'/%3E%3Cpath d='M3 7l9 6 9-6'/%3E%3C/svg%3E");
+}
+
+.icon-lock {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239CA3AF' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='11' width='16' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E");
+}
+
+.icon-phone {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239CA3AF' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='6' y='2' width='12' height='20' rx='2'/%3E%3Cpath d='M11 18h2'/%3E%3C/svg%3E");
+}
+
+/* "Signed in with Google" box on the Finish signing up page */
+.google-account {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0 0 6px;
+    padding: 12px 14px;
+    border: 1.5px solid #E3E7E1;
+    border-radius: 12px;
+    background: #FAFBF9;
+    font-size: 15px;
+    font-weight: 600;
+    color: #1F2937;
+    word-break: break-all;
+}
+
+.google-account img {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+}
+
+.google-account small {
+    display: block;
+    font-size: 12px;
+    font-weight: 400;
+    color: #6B7280;
+}
+
+/* Account type: three cards instead of a dropdown */
+.roles {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+}
+
+.role {
+    position: relative;
+    margin: 0;
+    cursor: pointer;
+}
+
+.role input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.role-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 12px 6px;
+    border: 1.5px solid #E3E7E1;
+    border-radius: 12px;
+    background: #FAFBF9;
+    font-size: 13px;
+    font-weight: 600;
+    color: #4B5563;
+    transition: border-color 0.2s, background-color 0.2s, box-shadow 0.2s;
+}
+
+.role-box svg {
+    width: 22px;
+    height: 22px;
+    color: #9CA3AF;
+}
+
+.role:hover .role-box {
+    border-color: #A7D9B8;
+}
+
+.role input:checked + .role-box {
+    border-color: #16A34A;
+    background: #F0FDF4;
+    color: #14532D;
+    box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.12);
+}
+
+.role input:checked + .role-box svg {
+    color: #16A34A;
+}
+
+.role input:focus-visible + .role-box {
+    outline: 2px solid #16A34A;
+    outline-offset: 2px;
+}
+
+.btn-primary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 50px;
+    margin-top: 24px;
+    border: none;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #16A34A, #12803F);
+    box-shadow: 0 10px 24px rgba(18, 128, 63, 0.28);
+    color: #fff;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 14px 28px rgba(18, 128, 63, 0.35);
+}
+
+.btn-primary:active {
+    transform: translateY(0);
+}
+
+/* "Password" with "Forgot password?" on the right */
+.label-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.label-row a {
+    font-size: 13px;
+    font-weight: 600;
+    color: #12803F;
+    text-decoration: none;
+}
+
+.label-row a:hover {
+    text-decoration: underline;
+}
+
+/* Small grey text */
+.note {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: #6B7280;
+}
+
+.note a {
+    color: #12803F;
+    font-weight: 600;
+}
+
+/* Round green icon at the top of "Check your email" */
+.big-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    margin-bottom: 18px;
+    border-radius: 16px;
+    background: #F0FDF4;
+    color: #16A34A;
+}
+
+.big-icon svg {
+    width: 28px;
+    height: 28px;
+}
+
+.msg {
+    margin: 0 0 4px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    font-size: 14px;
+}
+
+.error {
+    border: 1px solid #FECACA;
+    background: #FEF2F2;
+    color: #B91C1C;
+}
+
+.success {
+    border: 1px solid #BBF7D0;
+    background: #F0FDF4;
+    color: #15803D;
+}
+
+/* "or" line between the form and the Google button */
+.divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 22px 0;
+    font-size: 13px;
+    color: #9CA3AF;
+}
+
+.divider::before,
+.divider::after {
+    content: "";
+    flex: 1;
+    border-top: 1px solid #E5E7EB;
+}
+
+.google-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    height: 48px;
+    border: 1.5px solid #E3E7E1;
+    border-radius: 12px;
+    background: #fff;
+    color: #1F2937;
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 0.2s, border-color 0.2s;
+}
+
+.google-btn:hover {
+    border-color: #CBD5CF;
+    background: #F7F8F5;
+}
+
+.google-btn img {
+    width: 18px;
+    height: 18px;
+}
+
+.hint {
+    margin: 8px 0 0;
+    font-size: 13px;
+    color: #6B7280;
+    text-align: center;
+}
+
+.switch {
+    margin: 22px 0 0;
+    color: #4B5563;
+    text-align: center;
+}
+
+.switch a {
+    color: #12803F;
+    font-weight: 600;
+}
+
+/* Eye button inside password boxes (added by password.js) */
+.password-wrap {
+    position: relative;
+}
+
+div.password-wrap .field {
+    padding-right: 46px;
+}
+
+/* Edge has its own eye button; hide it so there aren't two */
+input::-ms-reveal,
+input::-ms-clear {
+    display: none;
+}
+
+.password-toggle {
+    position: absolute;
+    top: 50%;
+    right: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: none;
+    border-radius: 8px;
+    background: none;
+    color: #6B7280;
+    transform: translateY(-50%);
+    cursor: pointer;
+}
+
+.password-toggle:hover {
+    background: #F1F3EF;
+    color: #111827;
+}
+
+/* ---------- Bigger and smaller screens ---------- */
+
+/* Big screens: make the scene a bit bigger */
+@media (min-width: 1300px) and (min-height: 800px) {
+    .auth-side .scene-wrap {
+        scale: 1.15;
+    }
+}
+
+/* Not much room: make the scene a bit smaller */
+@media (max-width: 1150px), (max-height: 760px) {
+    .auth-side .scene-wrap {
+        scale: 0.8;
+        margin: -42px 0;
+    }
+}
+
+/* Phones and tablets: the green side becomes a short header */
+@media (max-width: 900px) {
+    .auth-page {
+        grid-template-columns: 1fr;
+    }
+
+    .auth-side {
+        padding: 22px 22px 26px;
+    }
+
+    .scene-wrap,
+    .perks {
+        display: none;
+    }
+
+    .auth-text {
+        max-width: 62%;
+    }
+
+    .auth-text h2 {
+        font-size: 21px;
+    }
+
+    .nepali {
+        margin: 0;
+        font-size: 14px;
+    }
+
+    .mobile-art {
+        display: block;
+        position: absolute;
+        right: 12px;
+        bottom: 10px;
+        width: 130px;
+        height: 110px;
+    }
+
+    .mobile-art img {
+        position: absolute;
+        filter: drop-shadow(0 8px 8px rgba(0, 0, 0, 0.35));
+    }
+
+    .m-milk   { right: 34px; top: 0;     width: 70px; transform: rotate(10deg); }
+    .m-tomato { left: 0;     bottom: 0;  width: 62px; }
+    .m-egg    { right: 0;    bottom: 4px; width: 44px; }
+
+    .auth-main {
+        padding: 24px 16px 40px;
+    }
+
+    .form-card {
+        padding: 28px 22px;
+    }
+}
+
+/* People who turn off animations in their system settings */
+@media (prefers-reduced-motion: reduce) {
+    .form-card {
+        animation: none;
+    }
+}

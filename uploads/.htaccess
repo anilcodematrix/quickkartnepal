@@ -1,0 +1,6 @@
+# Only images can be opened from this folder, so an uploaded script can never run.
+Require all denied
+
+<FilesMatch "\.(jpg|png|webp)$">
+    Require all granted
+</FilesMatch>

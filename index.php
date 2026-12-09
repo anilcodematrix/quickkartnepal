@@ -1,16 +1,14 @@
 <?php
 // Home page. Anyone can see it.
-session_start();
+require __DIR__ . '/includes/db.php';
 $loggedIn = isset($_SESSION['user_id']);
 
-// Sample shops for now. Later these will come from the database.
-// Put a photo in images/shops/ with the same file name and it shows on the card.
-$shops = [
-    ['name' => 'Shrestha Kirana Pasal', 'nepali' => 'श्रेष्ठ किराना पसल', 'photo' => 'images/shops/shop1.jpg', 'initials' => 'SK', 'bg' => 'green-bg',  'km' => '0.8 km'],
-    ['name' => 'Maharjan Fresh Store',  'nepali' => 'महर्जन फ्रेस स्टोर',  'photo' => 'images/shops/shop2.jpg', 'initials' => 'MF', 'bg' => 'yellow-bg', 'km' => '1.2 km'],
-    ['name' => 'Sharma General Store',  'nepali' => 'शर्मा जनरल स्टोर',   'photo' => 'images/shops/shop3.jpg', 'initials' => 'SG', 'bg' => 'blue-bg',   'km' => '1.9 km'],
-    ['name' => 'Newa Fresh Mart',       'nepali' => 'नेवा फ्रेस मार्ट',     'photo' => 'images/shops/shop4.jpg', 'initials' => 'NF', 'bg' => 'purple-bg', 'km' => '2.4 km'],
-];
+// The 4 nearest shops
+$result = mysqli_query($conn, 'SELECT * FROM shops ORDER BY distance_km LIMIT 4');
+$shops = mysqli_fetch_all($result, MYSQLI_ASSOC);
+
+// How many shops there are, for the numbers under the heading
+$shopCount = mysqli_fetch_row(mysqli_query($conn, 'SELECT COUNT(*) FROM shops'))[0];
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -18,139 +16,188 @@ $shops = [
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>QuickKart Nepal</title>
-    <link rel="stylesheet" href="home.css">
+    <link rel="stylesheet" href="<?= BASE_URL ?>css/home.css">
+    <link rel="stylesheet" href="<?= BASE_URL ?>css/scene.css">
 </head>
-<body>
+<body class="home">
 
     <header class="nav">
         <div class="container nav-inner">
             <a href="index.php" class="brand">
-                <img src="images/logo.svg" alt="" class="brand-icon">
+                <img src="<?= BASE_URL ?>images/logo.svg" alt="" class="brand-icon">
                 QuickKart <span class="red">Nepal</span>
             </a>
 
             <nav class="links">
-                <a href="#shops">Shops</a>
                 <a href="#how">How it works</a>
-                <a href="#join">Sell or deliver</a>
+                <a href="#shops">Shops</a>
+                <a href="#vendors">For vendors</a>
+                <a href="#riders">For riders</a>
             </nav>
 
             <div class="nav-buttons">
                 <?php if ($loggedIn): ?>
-                    <a href="dashboard.php" class="btn btn-green">Dashboard</a>
-                    <a href="logout.php" class="btn btn-outline">Log out</a>
+                    <a href="<?= BASE_URL ?>account/dashboard.php" class="btn btn-green">Dashboard</a>
+                    <a href="<?= BASE_URL ?>account/logout.php" class="btn btn-outline hide-phone">Log out</a>
                 <?php else: ?>
-                    <a href="login.php" class="btn btn-outline">Log in</a>
-                    <a href="register.php" class="btn btn-green">Sign up</a>
+                    <a href="<?= BASE_URL ?>account/register.php?role=vendor" class="btn btn-outline hide-phone">Become a vendor</a>
+                    <a href="<?= BASE_URL ?>account/register.php?role=rider" class="btn btn-green hide-phone">Become a rider</a>
+                    <!-- Phones have no room for both, so they get one Log in button -->
+                    <a href="<?= BASE_URL ?>account/login.php" class="btn btn-green show-phone">Log in</a>
                 <?php endif; ?>
             </div>
         </div>
     </header>
 
-    <section class="hero">
+    <!-- Green top part: text, the 3D basket (big screens only) and the login box -->
+    <section class="hero" data-tilt>
         <div class="container hero-inner">
             <div class="hero-text">
-                <h1>Your local kirana shop, now online</h1>
-                <p class="nepali">तपाईंको नजिकको किराना पसल, अब अनलाइन</p>
+                <p class="pill"><span class="dot"></span> Now delivering in Tokha, Kathmandu</p>
+                <h1>Your neighbourhood kirana, delivered in <span>30 minutes.</span></h1>
+                <p class="nepali">तपाईंको छिमेकको किराना पसल, ३० मिनेटमै घरमा</p>
                 <p class="lead">Order rice, dal, milk, eggs and vegetables from shops near you. Pay with Khalti, eSewa or cash when it arrives.</p>
+
+                <div class="stats">
+                    <?php if ($shopCount > 0): ?>
+                        <div><strong><?= $shopCount ?></strong><span>kirana shops</span></div>
+                    <?php endif; ?>
+                    <div><strong>~30 min</strong><span>delivery</span></div>
+                    <div><strong>3 ways</strong><span>to pay</span></div>
+                </div>
+
+                <!-- Small row of groceries for screens too narrow for the basket -->
+                <div class="hero-art">
+                    <img src="<?= BASE_URL ?>images/groceries/milk-packet.webp" alt="">
+                    <img src="<?= BASE_URL ?>images/groceries/tomato.webp" alt="">
+                    <img src="<?= BASE_URL ?>images/groceries/egg.webp" alt="">
+                    <img src="<?= BASE_URL ?>images/groceries/onion.webp" alt="">
+                    <img src="<?= BASE_URL ?>images/groceries/banana.webp" alt="">
+                </div>
             </div>
+
+            <?php include __DIR__ . '/includes/basket-scene.php'; ?>
 
             <div class="login-card">
                 <?php if ($loggedIn): ?>
-                    <h2>Hi, <?= htmlspecialchars($_SESSION['name']) ?></h2>
-                    <p class="muted">You are logged in as <?= htmlspecialchars($_SESSION['role']) ?>.</p>
-                    <a href="dashboard.php" class="btn btn-green btn-full">Go to dashboard</a>
+                    <h2>Namaste, <?= htmlspecialchars(explode(' ', $_SESSION['name'])[0]) ?></h2>
+                    <p class="muted">You are logged in as a <?= htmlspecialchars($_SESSION['role']) ?>.</p>
+                    <a href="<?= BASE_URL ?>account/dashboard.php" class="btn-primary">Go to my dashboard</a>
                 <?php else: ?>
-                    <h2>Log in</h2>
+                    <h2>Welcome back</h2>
+                    <p class="muted">Log in to order from shops near you.</p>
 
-                    <form method="post" action="login.php">
-                        <label>Email</label>
-                        <input type="email" name="email" required>
+                    <form method="post" action="<?= BASE_URL ?>account/login.php">
+                        <label for="hero-email">Email</label>
+                        <input type="email" id="hero-email" name="email" class="field icon-mail" placeholder="you@example.com" required>
 
-                        <label>Password</label>
-                        <input type="password" name="password" required>
+                        <div class="label-row">
+                            <label for="hero-password">Password</label>
+                            <a href="<?= BASE_URL ?>account/forgot-password.php">Forgot password?</a>
+                        </div>
+                        <input type="password" id="hero-password" name="password" class="field icon-lock" placeholder="Your password" required>
 
-                        <button type="submit" class="btn btn-green btn-full">Log in</button>
+                        <button type="submit" class="btn-primary">Log in</button>
                     </form>
 
-                    <p class="small-text">New here? <a href="register.php">Create an account</a></p>
+                    <div class="divider">or</div>
+                    <a href="<?= BASE_URL ?>account/google-login.php" class="google-btn">
+                        <img src="<?= BASE_URL ?>images/google.svg" alt="">
+                        Continue with Google
+                    </a>
+
+                    <p class="small-text">New here? <a href="<?= BASE_URL ?>account/register.php">Create an account</a></p>
                 <?php endif; ?>
             </div>
         </div>
     </section>
 
-    <section class="section container" id="shops">
-        <h2>Shops near Tokha</h2>
-
-        <div class="shops">
-            <?php foreach ($shops as $shop): ?>
-                <div class="shop">
-                    <?php if (file_exists(__DIR__ . '/' . $shop['photo'])): ?>
-                        <img src="<?= $shop['photo'] ?>" alt="<?= $shop['name'] ?>" class="shop-photo">
-                    <?php else: ?>
-                        <div class="shop-image <?= $shop['bg'] ?>"><?= $shop['initials'] ?></div>
-                    <?php endif; ?>
-                    <div class="shop-body">
-                        <h3><?= $shop['name'] ?></h3>
-                        <p class="np"><?= $shop['nepali'] ?></p>
-                        <p class="shop-meta"><?= $shop['km'] ?> away</p>
-                    </div>
-                </div>
-            <?php endforeach; ?>
-        </div>
-    </section>
-
     <section class="section container" id="how">
-        <h2>How it works</h2>
+        <p class="eyebrow">How it works</p>
+        <h2>Groceries from your street in three steps</h2>
 
         <div class="steps">
             <div class="step">
-                <img src="images/icon-search.svg" alt="" class="step-icon">
-                <div>
-                    <h3>1. Choose a shop</h3>
-                    <p>Pick a kirana shop near your home.</p>
-                </div>
+                <span class="step-num">1</span>
+                <img src="<?= BASE_URL ?>images/icon-search.svg" alt="" class="step-icon">
+                <h3>Pick nearby shops</h3>
+                <p>See the kirana shops around your home, nearest first.</p>
             </div>
             <div class="step">
-                <img src="images/icon-cart.svg" alt="" class="step-icon">
-                <div>
-                    <h3>2. Add your items</h3>
-                    <p>You can buy from more than one shop in the same order.</p>
-                </div>
+                <span class="step-num">2</span>
+                <img src="<?= BASE_URL ?>images/icon-cart.svg" alt="" class="step-icon">
+                <h3>One cart, many shops</h3>
+                <p>Add rice from one shop and vegetables from another, all in the same order.</p>
             </div>
             <div class="step">
-                <img src="images/icon-bike.svg" alt="" class="step-icon">
-                <div>
-                    <h3>3. Get it at your door</h3>
-                    <p>A rider picks up your items and brings them to you.</p>
-                </div>
+                <span class="step-num">3</span>
+                <img src="<?= BASE_URL ?>images/icon-bike.svg" alt="" class="step-icon">
+                <h3>Delivered in ~30 min</h3>
+                <p>A rider picks up from each shop and brings everything to your door.</p>
             </div>
         </div>
     </section>
 
-    <section class="section container join" id="join">
-        <div class="join-box">
-            <h3>Own a kirana shop?</h3>
-            <p>Put your shop on QuickKart and get orders from people nearby. You pay 10% only when an order is completed.</p>
-            <a href="register.php?role=vendor">Sign up as a vendor →</a>
+    <section class="section container" id="shops">
+        <p class="eyebrow">Shops</p>
+        <h2>Popular shops near Tokha</h2>
+
+        <?php if (!$shops): ?>
+            <p class="no-shops">No shops yet. Own a kirana shop? <a href="<?= BASE_URL ?>account/register.php?role=vendor">Put it on QuickKart</a> and be the first.</p>
+        <?php else: ?>
+            <div class="shops">
+                <?php foreach ($shops as $i => $shop): ?>
+                    <?php include __DIR__ . '/includes/shop-card.php'; ?>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+    </section>
+
+    <section class="section container panels">
+        <div class="panel panel-green" id="vendors">
+            <p class="eyebrow">For kirana owners</p>
+            <h3>Bring your shop online</h3>
+            <p>Put your shop on QuickKart and get orders from people nearby.</p>
+            <ul class="ticks">
+                <li>No monthly fee</li>
+                <li>Pay 10% only when an order is completed</li>
+                <li>Money paid to you every week</li>
+            </ul>
+            <a href="<?= BASE_URL ?>account/register.php?role=vendor" class="btn btn-white">Become a vendor</a>
+
+            <div class="panel-art">
+                <img src="<?= BASE_URL ?>images/groceries/milk-packet.webp" alt="" class="art-milk">
+                <img src="<?= BASE_URL ?>images/groceries/egg.webp" alt="" class="art-egg">
+                <img src="<?= BASE_URL ?>images/groceries/tomato.webp" alt="" class="art-tomato">
+            </div>
         </div>
 
-        <div class="join-box">
-            <h3>Have a bike?</h3>
-            <p>Deliver orders in your own area when you are free. You need a driving licence and citizenship.</p>
-            <a href="register.php?role=rider">Sign up as a rider →</a>
+        <div class="panel panel-navy" id="riders">
+            <p class="eyebrow">For riders</p>
+            <h3>Deliver when you are free</h3>
+            <p>Have a bike? Deliver orders in your own area and choose your own hours.</p>
+            <ul class="ticks">
+                <li>Work only when you go online</li>
+                <li>Your location is shared only while delivering</li>
+                <li>You need a driving licence and citizenship</li>
+            </ul>
+            <a href="<?= BASE_URL ?>account/register.php?role=rider" class="btn btn-white">Become a rider</a>
+
+            <img src="<?= BASE_URL ?>images/icon-bike.svg" alt="" class="panel-bike">
         </div>
     </section>
 
     <footer class="footer">
         <div class="container footer-inner">
             <a href="index.php" class="brand">
-                <img src="images/logo.svg" alt="" class="brand-icon">
+                <img src="<?= BASE_URL ?>images/logo.svg" alt="" class="brand-icon">
                 QuickKart <span class="red">Nepal</span>
             </a>
-            <p>© 2026 QuickKart Nepal</p>
+            <p>© 2026 QuickKart Nepal · Final year project, Herald College</p>
         </div>
     </footer>
 
+    <script src="<?= BASE_URL ?>js/password.js"></script>
+    <script src="<?= BASE_URL ?>js/scene.js"></script>
 </body>
 </html>

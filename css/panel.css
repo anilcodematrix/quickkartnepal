@@ -1,0 +1,1193 @@
+/* Vendor and admin pages (green menu on the left) and the rider page.
+   Loaded after home.css and customer.css. */
+
+/* ---------- Layout: menu on the left, page on the right ---------- */
+
+.panel-layout {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    min-height: 100vh;
+}
+
+.sidebar {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    padding: 22px 16px;
+    background: #073B1F;
+    color: #fff;
+}
+
+.sidebar .brand {
+    color: #fff;
+}
+
+.role-pill {
+    margin: 18px 0 22px;
+    padding: 6px 12px;
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.1);
+    font-size: 13px;
+    font-weight: 600;
+    color: #BBF7D0;
+}
+
+.side-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.side-menu a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    border-radius: 10px;
+    color: #D1FAE5;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.side-menu a:hover {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.side-menu a.active {
+    background: #fff;
+    color: #073B1F;
+}
+
+.badge {
+    min-width: 22px;
+    padding: 2px 7px;
+    border-radius: 11px;
+    background: #DC143C;
+    color: #fff;
+    font-size: 12px;
+    text-align: center;
+}
+
+/* Name and log out button at the bottom of the menu */
+.side-user {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: auto;
+    padding: 12px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.side-user-name {
+    flex: 1;
+    min-width: 0;
+    color: #fff;
+    text-decoration: none;
+}
+
+.side-user-name strong,
+.side-user-name span {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.side-user-name span {
+    font-size: 12px;
+    color: #BBF7D0;
+}
+
+.side-logout {
+    display: flex;
+    padding: 6px;
+    border-radius: 8px;
+    color: #D1FAE5;
+}
+
+.side-logout:hover {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.side-logout svg {
+    width: 20px;
+    height: 20px;
+}
+
+.panel-main {
+    padding: 28px 32px 48px;
+}
+
+.panel-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 22px;
+}
+
+.panel-top h1 {
+    margin: 0;
+    font-size: 26px;
+}
+
+.panel-top p {
+    margin: 4px 0 0;
+    color: #6B7280;
+}
+
+.panel-main > .msg {
+    margin-bottom: 16px;
+}
+
+/* Two columns: list on the left, details or form on the right */
+.panel-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    gap: 20px;
+    align-items: start;
+}
+
+.panel-grid.one {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.panel-grid aside .box + .box {
+    margin-top: 16px;
+}
+
+.box-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.box-head h2 {
+    margin: 0;
+}
+
+.box-head a {
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.box .second-head {
+    margin-top: 28px;
+}
+
+/* ---------- Number cards ---------- */
+
+.stat-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.stat {
+    padding: 18px 20px;
+    border: 1px solid #e5e5e5;
+    border-radius: 14px;
+    background: #fff;
+}
+
+.stat span {
+    font-size: 14px;
+    color: #6B7280;
+}
+
+.stat strong {
+    display: block;
+    margin-top: 6px;
+    font-size: 24px;
+    color: #073B1F;
+}
+
+.stat small {
+    font-size: 12px;
+    color: #9CA3AF;
+}
+
+/* ---------- Tabs above a table ---------- */
+
+.tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.tabs a {
+    flex-shrink: 0;
+    padding: 8px 14px;
+    border-radius: 10px;
+    color: #4B5563;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.tabs a:hover {
+    background: #EEF1EC;
+}
+
+.tabs a.active {
+    background: #073B1F;
+    color: #fff;
+}
+
+.tabs a span {
+    margin-left: 4px;
+    padding: 1px 7px;
+    border-radius: 10px;
+    background: rgba(0, 0, 0, 0.08);
+    font-size: 12px;
+}
+
+.tabs a.active span {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+/* ---------- Tables ---------- */
+
+.table-box {
+    padding: 8px 0;
+    overflow-x: auto;
+}
+
+.table-box .empty {
+    padding: 16px 24px;
+}
+
+/* A heading or note above the table, in line with the table text */
+.table-box > .box-head,
+.table-box > h2,
+.table-box > .note {
+    padding: 0 16px;
+}
+
+.table-box > .box-head,
+.table-box > h2 {
+    margin-top: 12px;
+}
+
+.table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.table th {
+    padding: 10px 16px;
+    border-bottom: 1px solid #ECEFE9;
+    font-size: 12px;
+    font-weight: 700;
+    color: #6B7280;
+    text-align: left;
+    text-transform: uppercase;
+}
+
+.table td {
+    padding: 12px 16px;
+    border-bottom: 1px solid #F1F3EF;
+    vertical-align: middle;
+}
+
+.table tr:last-child td {
+    border-bottom: none;
+}
+
+.table td small {
+    display: block;
+    color: #9CA3AF;
+}
+
+.table td a {
+    text-decoration: none;
+}
+
+.table tr.picked td {
+    background: #F0FDF4;
+}
+
+.table-product {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.product-img.small {
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    font-size: 16px;
+}
+
+/* ---------- Vendor dashboard and orders ---------- */
+
+.open-toggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.new-order {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 0;
+    border-bottom: 1px solid #F1F3EF;
+}
+
+.new-order-info {
+    color: inherit;
+    text-decoration: none;
+}
+
+.new-order-info strong,
+.new-order-info span {
+    display: block;
+}
+
+.new-order-info span {
+    font-size: 13px;
+}
+
+.order-actions {
+    display: flex;
+    flex-shrink: 0;
+    gap: 8px;
+}
+
+.order-panel .order-actions {
+    margin-top: 18px;
+}
+
+.order-panel .order-actions .btn {
+    flex: 1;
+}
+
+.order-panel .muted {
+    margin: 0 0 12px;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.receive {
+    font-size: 17px;
+    font-weight: 700;
+    color: #166534;
+}
+
+.to-pack {
+    margin-top: 14px;
+}
+
+.alert-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid #F1F3EF;
+}
+
+.alert-row > span:first-child {
+    flex: 1;
+}
+
+.alert-row .muted {
+    display: block;
+    font-size: 13px;
+}
+
+.alert-row .btn {
+    padding: 6px 12px;
+    font-size: 13px;
+}
+
+/* ---------- Forms ---------- */
+
+.form select,
+.filter-bar select,
+.filter-bar input,
+.owner-form select {
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    background: #fff;
+    font-family: inherit;
+    font-size: 15px;
+}
+
+.form select {
+    width: 100%;
+}
+
+.two-fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.photo-now {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 8px;
+}
+
+.photo-now .check {
+    margin: 0;
+}
+
+.form-buttons {
+    display: flex;
+    gap: 8px;
+}
+
+.delete-form {
+    margin-top: 16px;
+}
+
+.open-state {
+    margin: 0 0 8px;
+}
+
+.shop-preview {
+    width: 100%;
+    max-height: 200px;
+    border-radius: 12px;
+    object-fit: cover;
+}
+
+.filter-bar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.filter-bar input {
+    flex: 1;
+    max-width: 360px;
+}
+
+.owner-form {
+    display: flex;
+    gap: 6px;
+}
+
+.owner-form select {
+    max-width: 220px;
+    padding: 7px;
+    font-size: 14px;
+}
+
+.owner-form .btn {
+    padding: 6px 12px;
+    font-size: 14px;
+}
+
+/* ---------- Rider page (made for phones) ---------- */
+
+.rider-page {
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 20px 16px 48px;
+}
+
+.rider-page > .box,
+.rider-page > .msg {
+    margin-top: 16px;
+}
+
+.earn-card {
+    padding: 22px;
+    border-radius: 18px;
+    background: #073B1F;
+    color: #fff;
+}
+
+.earn-card > span {
+    font-size: 14px;
+    color: #BBF7D0;
+}
+
+.earn-card strong {
+    display: block;
+    margin: 4px 0 12px;
+    font-size: 32px;
+}
+
+.earn-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 14px;
+    color: #D1FAE5;
+}
+
+.stops {
+    margin: 0 0 16px;
+    padding: 0;
+    list-style: none;
+}
+
+.stops li {
+    position: relative;
+    display: grid;
+    gap: 3px;
+    padding: 12px 0 12px 22px;
+    border-left: 2px dashed #D1D5DB;
+}
+
+/* Dot on the line for each stop */
+.stops li::before {
+    content: "";
+    position: absolute;
+    top: 16px;
+    left: -7px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #12803F;
+}
+
+.stops li.drop::before {
+    background: #DC143C;
+}
+
+.stops li.done strong {
+    color: #9CA3AF;
+    text-decoration: line-through;
+}
+
+.stops li a {
+    margin-left: 8px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.stop-tag {
+    font-size: 12px;
+    font-weight: 700;
+    color: #6B7280;
+    text-transform: uppercase;
+}
+
+.collect {
+    display: flex;
+    justify-content: space-between;
+    margin: 0 0 14px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: #FEF3C7;
+    color: #92400E;
+}
+
+.code-form label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 600;
+}
+
+.code-form input {
+    width: 100%;
+    margin-bottom: 12px;
+    padding: 12px;
+    border: 1.5px solid #ccc;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 26px;
+    letter-spacing: 12px;
+    text-align: center;
+}
+
+.offer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 0;
+    border-bottom: 1px solid #F1F3EF;
+}
+
+.offer:last-child {
+    border-bottom: none;
+}
+
+.offer strong,
+.offer span {
+    display: block;
+}
+
+.offer span {
+    font-size: 14px;
+}
+
+.offer span strong {
+    display: inline;
+}
+
+/* ---------- Smaller screens ---------- */
+
+@media (max-width: 1100px) {
+    .stat-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .panel-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* Tablets and phones: the menu becomes a bar at the top */
+@media (max-width: 800px) {
+    .panel-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .sidebar {
+        position: static;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        height: auto;
+        padding: 14px 16px;
+    }
+
+    .role-pill {
+        margin: 0 0 0 auto;
+    }
+
+    .side-menu {
+        flex-direction: row;
+        order: 3;
+        width: 100%;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .side-menu a {
+        flex-shrink: 0;
+        gap: 6px;
+        padding: 8px 12px;
+    }
+
+    /* Only the log out button stays */
+    .side-user {
+        margin: 0;
+        padding: 0;
+        background: none;
+    }
+
+    .side-user .avatar,
+    .side-user-name {
+        display: none;
+    }
+
+    .panel-main {
+        padding: 20px 16px 40px;
+    }
+
+    .panel-top {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
+
+@media (max-width: 600px) {
+    .stat-grid {
+        gap: 10px;
+    }
+
+    .stat {
+        padding: 14px;
+    }
+
+    .stat strong {
+        font-size: 19px;
+    }
+
+    .new-order,
+    .offer {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .order-actions .btn {
+        flex: 1;
+    }
+
+    .offer .btn {
+        width: 100%;
+    }
+
+    .filter-bar {
+        flex-wrap: wrap;
+    }
+
+    .filter-bar input {
+        max-width: none;
+        width: 100%;
+    }
+}
+
+/* ---------- Product form: by piece or by weight ---------- */
+
+.sold-by {
+    display: grid;
+    gap: 8px;
+}
+
+.sold-by .pay-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    padding: 10px 12px;
+    border: 1.5px solid #E5E7EB;
+    border-radius: 10px;
+    font-weight: 400;
+    cursor: pointer;
+}
+
+.sold-by .pay-option:has(input:checked) {
+    border-color: #12803F;
+    background: #F0FDF4;
+}
+
+.sold-by small {
+    display: block;
+    color: #6B7280;
+}
+
+/* Show only the labels and boxes for how the product is sold */
+.product-form .for-weight,
+.product-form.is-weight .for-piece {
+    display: none;
+}
+
+.product-form.is-weight .for-weight {
+    display: block;
+}
+
+.product-form.is-weight label .for-weight {
+    display: inline;
+}
+
+.product-form.is-weight .two-fields {
+    grid-template-columns: 1fr;
+}
+
+.table td small.weight-note {
+    color: #12803F;
+}
+
+/* ---------- Charts (includes/charts.php) ---------- */
+/* Green = the main numbers, blue dashed = the numbers they are compared with */
+
+.chart {
+    margin: 0;
+}
+
+.chart svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+}
+
+.chart .grid {
+    stroke: #EEF0EC;
+    stroke-width: 1;
+}
+
+.chart .grid.base {
+    stroke: #D1D5DB;
+}
+
+.chart .axis {
+    font-size: 11px;
+    fill: #6B7280;
+}
+
+.chart .line {
+    fill: none;
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+
+.chart .line-1 { stroke: #12803F; }
+.chart .line-2 { stroke: #2563EB; stroke-dasharray: 6 5; }
+
+.chart .dot {
+    stroke: #fff;
+    stroke-width: 2;
+}
+
+.chart .dot-1 { fill: #12803F; }
+.chart .dot-2 { fill: #2563EB; }
+
+.chart .end-label {
+    font-size: 12px;
+    font-weight: 600;
+    fill: #374151;
+}
+
+.chart .hit {
+    fill: transparent;
+}
+
+.chart .crosshair {
+    stroke: #9CA3AF;
+    stroke-width: 1;
+    opacity: 0;
+}
+
+.chart .hover-col:hover .crosshair {
+    opacity: 1;
+}
+
+.chart .bar {
+    fill: #12803F;
+}
+
+.chart .hover-bar:hover .bar {
+    fill: #0B5E2D;
+}
+
+.chart-legend {
+    display: flex;
+    gap: 18px;
+    margin-bottom: 6px;
+    font-size: 13px;
+    color: #374151;
+}
+
+.chart-legend .key::before {
+    content: "";
+    display: inline-block;
+    width: 18px;
+    margin-right: 6px;
+    vertical-align: middle;
+    border-top: 2px solid #12803F;
+}
+
+.chart-legend .key-2::before {
+    border-top: 2px dashed #2563EB;
+}
+
+.chart-table {
+    margin-top: 8px;
+    font-size: 13px;
+}
+
+.chart-table summary {
+    cursor: pointer;
+    color: #6B7280;
+}
+
+.chart-table .table {
+    margin-top: 8px;
+}
+
+/* The small box with numbers (js/charts.js) */
+.chart-tip {
+    position: fixed;
+    z-index: 50;
+    max-width: 280px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: #1F2937;
+    color: #fff;
+    font-size: 12px;
+    line-height: 1.4;
+    pointer-events: none;
+}
+
+/* Busy hours grid */
+.heatmap-wrap {
+    overflow-x: auto;
+}
+
+.heatmap {
+    border-collapse: separate;
+    border-spacing: 2px;
+    font-size: 11px;
+    color: #6B7280;
+}
+
+.heatmap th {
+    padding: 0 4px;
+    font-weight: 500;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.heatmap td {
+    min-width: 20px;
+    height: 18px;
+    border-radius: 3px;
+}
+
+.heatmap td:hover {
+    outline: 2px solid #073B1F;
+}
+
+.heatmap-key {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    margin: 8px 0 0;
+    font-size: 12px;
+    color: #6B7280;
+}
+
+.heatmap-key span {
+    width: 14px;
+    height: 10px;
+    border-radius: 2px;
+}
+
+.heatmap-key span:first-of-type { margin-left: 6px; }
+.heatmap-key span:last-of-type { margin-right: 6px; }
+
+/* "Sales this week" box on the vendor dashboard */
+.chart-box {
+    margin-bottom: 20px;
+}
+
+.chart-sum {
+    margin: -4px 0 12px;
+    font-size: 14px;
+    color: #374151;
+}
+
+.chart-sum strong {
+    font-size: 18px;
+    color: #111827;
+}
+
+.new-order-info strong .status {
+    margin-left: 6px;
+    font-size: 11px;
+    vertical-align: middle;
+}
+
+/* ---------- Sales & payouts page ---------- */
+.busy-box,
+#payouts {
+    margin-top: 20px;
+}
+
+.payout-note {
+    margin: -4px 0 12px;
+}
+
+.top-product {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid #F1F3EF;
+}
+
+.top-product:last-child {
+    border-bottom: 0;
+}
+
+.top-rank {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #EEF5EF;
+    color: #12803F;
+    font-size: 13px;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.top-name {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+    min-width: 0;
+}
+
+.top-bar {
+    height: 6px;
+    margin-top: 4px;
+    border-radius: 3px;
+    background: #F1F3EF;
+}
+
+.top-bar span {
+    display: block;
+    height: 100%;
+    border-radius: 3px;
+    background: #12803F;
+}
+
+/* ---------- Demand forecast page ---------- */
+.forecast-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 16px 24px;
+    margin-bottom: 20px;
+}
+
+.forecast-filters label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #4B5563;
+}
+
+.forecast-filters select {
+    min-width: 200px;
+    padding: 9px 10px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    background: #fff;
+    font-family: inherit;
+    font-size: 15px;
+}
+
+/* 7 / 14 / 30 days: radio buttons that look like tabs */
+.day-choice {
+    display: flex;
+    gap: 4px;
+    padding: 3px;
+    border-radius: 10px;
+    background: #EEF1EC;
+}
+
+.day-choice label {
+    position: relative;
+    margin: 0;
+}
+
+.day-choice input {
+    position: absolute;
+    opacity: 0;
+}
+
+.day-choice span {
+    display: block;
+    padding: 7px 14px;
+    border-radius: 8px;
+    color: #4B5563;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.day-choice input:checked + span {
+    background: #073B1F;
+    color: #fff;
+}
+
+.day-choice input:focus-visible + span {
+    outline: 2px solid #12803F;
+    outline-offset: 2px;
+}
+
+.reorder-card h2 {
+    margin-top: 0;
+}
+
+.big-number {
+    margin: 4px 0 0;
+    font-size: 34px;
+    font-weight: 800;
+    color: #12803F;
+}
+
+.reorder-card > .muted {
+    margin: 0 0 14px;
+    font-size: 14px;
+}
+
+.reorder-card .bill {
+    padding: 6px 0;
+    border-top: 1px solid #E5E7EB;
+    border-bottom: 1px solid #E5E7EB;
+    font-size: 14px;
+}
+
+.reorder-card .bill-line {
+    padding: 5px 0;
+}
+
+.formula {
+    margin: 14px 0 8px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: #F6F8F5;
+    font-size: 13px;
+    line-height: 1.6;
+    color: #374151;
+}
+
+.reorder-card form {
+    margin-top: 14px;
+}
+
+.reorder-card form + .btn-full {
+    margin-top: 8px;
+}
+
+.methods-box {
+    margin-top: 20px;
+}
+
+.print-only {
+    display: none;
+}
+
+/* Printing the forecast page prints only the purchase order */
+@media print {
+    .panel-page {
+        background: #fff;
+    }
+
+    .panel-layout,
+    .panel-grid {
+        display: block;
+    }
+
+    .sidebar,
+    .panel-top,
+    .forecast-filters,
+    .panel-grid > section,
+    .methods-box,
+    .no-print,
+    .msg {
+        display: none !important;
+    }
+
+    .print-only {
+        display: block;
+        margin-bottom: 20px;
+    }
+
+    .reorder-card {
+        max-width: 480px;
+        border: 0;
+    }
+}
