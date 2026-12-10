@@ -35,7 +35,8 @@ $products = mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
 $productId = (int) ($_POST['product_id'] ?? $_GET['product_id'] ?? ($products[0]['product_id'] ?? 0));
 $days = (int) ($_POST['days'] ?? $_GET['days'] ?? 7);
 $days = in_array($days, [7, 14, 30]) ? $days : 7;
-$leadTime = (int) ($_POST['lead'] ?? $_GET['lead'] ?? 2);
+// Days the supplier takes: the shop's setting (on "My shop"), or what the vendor chose here
+$leadTime = (int) ($_POST['lead'] ?? $_GET['lead'] ?? $shop['lead_days']);
 $leadTime = max(1, min(7, $leadTime));
 
 $product = null;

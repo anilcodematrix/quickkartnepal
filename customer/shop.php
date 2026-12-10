@@ -1,12 +1,13 @@
 <?php
-// One shop's page: its details and all its products, grouped by category.
+// One shop's page: its details, a small map, and all its products grouped by category.
 require __DIR__ . '/../includes/db.php';
 require __DIR__ . '/../includes/helpers.php';
 
 $user = requireRole($conn, 'customer');
 
+// A shop that is not on the map yet is not shown to customers
 $shopId = (int) ($_GET['id'] ?? 0);
-$stmt = mysqli_prepare($conn, 'SELECT * FROM shops WHERE shop_id = ?');
+$stmt = mysqli_prepare($conn, 'SELECT * FROM shops WHERE shop_id = ? AND latitude IS NOT NULL');
 mysqli_stmt_bind_param($stmt, 'i', $shopId);
 mysqli_stmt_execute($stmt);
 $shop = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
@@ -17,6 +18,14 @@ if (!$shop) {
     exit;
 }
 
+// How far it is from the customer's spot, and whether it delivers there
+[$lat, $lng, $hasSpot] = customerSpot($user);
+$shop = addShopInfo($shop, $lat, $lng);
+$mapPoints = [
+    mapPoint($shop['latitude'], $shop['longitude'], 'S', $shop['name']),
+    mapPoint($lat, $lng, 'H', $hasSpot ? 'Your delivery spot' : DEFAULT_PLACE),
+];
+
 // Products of this shop, grouped by category in the order of CATEGORIES
 $stmt = mysqli_prepare($conn, 'SELECT * FROM products WHERE shop_id = ? ORDER BY name');
 mysqli_stmt_bind_param($stmt, 'i', $shopId);
@@ -25,13 +34,13 @@ $result = mysqli_stmt_get_result($stmt);
 
 $groups = array_fill_keys(CATEGORIES, []);
 while ($product = mysqli_fetch_assoc($result)) {
-    $product['is_open'] = $shop['is_open'];
+    $product['open_now'] = $shop['open_now'];
+    $product['too_far'] = $shop['too_far'];
     $groups[$product['category']][] = $product;
 }
 $groups = array_filter($groups);
 
 $back = 'shop.php?id=' . $shopId;
-$minutes = round(15 + $shop['distance_km'] * 6);
 
 // The shop's first letters, when it has no photo ("Shrestha Kirana" gives "SK")
 $words = explode(' ', $shop['name']);
@@ -69,28 +78,37 @@ $cart = loadCart($conn);
                 <span class="shop-head-photo initials"><?= htmlspecialchars($initials) ?></span>
             <?php endif; ?>
 
-            <div>
+            <div class="shop-head-info">
                 <h1><?= htmlspecialchars($shop['name']) ?></h1>
                 <p class="np"><?= htmlspecialchars($shop['name_np'] ?? '') ?></p>
                 <p class="shop-meta">
-                    <?php if ($shop['is_open']): ?>
+                    <?php if ($shop['open_now']): ?>
                         <span class="meta-time">● Open now</span>
                     <?php else: ?>
-                        <span class="meta-closed">Closed now</span>
+                        <span class="meta-closed"><?= closedText($shop) ?></span>
                     <?php endif; ?>
-                    <?php if ($shop['distance_km'] !== null): ?>
-                        <span class="meta-km"><?= $shop['distance_km'] ?> km away</span>
-                        <span class="meta-km">About <?= $minutes ?> min</span>
+                    <span class="meta-km">Open <?= shopHours($shop) ?></span>
+                    <span class="meta-km"><?= kmText($shop['distance']) ?> away</span>
+                    <?php if (!$shop['too_far']): ?>
+                        <span class="meta-km">About <?= deliveryMinutes($shop['distance']) ?> min</span>
                     <?php endif; ?>
                     <?php if ($shop['address']): ?>
                         <span class="meta-km"><?= htmlspecialchars($shop['address']) ?></span>
                     <?php endif; ?>
                 </p>
+                <p class="note">Delivers up to <?= (float) $shop['delivery_km'] ?> km from the shop.</p>
             </div>
+
+            <div class="map map-show small shop-head-map" data-points="<?= htmlspecialchars(json_encode($mapPoints)) ?>" data-line="1"></div>
         </section>
 
-        <?php if (!$shop['is_open']): ?>
-            <p class="msg error">This shop is closed right now. You can look at the products, but you can't order until it opens.</p>
+        <?php if ($shop['too_far']): ?>
+            <p class="msg error">
+                This shop delivers up to <?= (float) $shop['delivery_km'] ?> km away, and your delivery spot is <?= kmText($shop['distance']) ?> away, so you can't order from it.
+                <a href="location.php?back=<?= rawurlencode('shop.php?id=' . $shopId) ?>">Change your delivery spot</a>
+            </p>
+        <?php elseif (!$shop['open_now']): ?>
+            <p class="msg error">This shop is closed right now (<?= closedText($shop) ?>). You can look at the products, but you can't order until it opens.</p>
         <?php endif; ?>
 
         <?php if (!$groups): ?>
@@ -125,5 +143,6 @@ $cart = loadCart($conn);
     <?php include __DIR__ . '/../includes/footer.php'; ?>
 
     <script src="<?= BASE_URL ?>js/weight.js"></script>
+    <?php include __DIR__ . '/../includes/map-scripts.php'; ?>
 </body>
 </html>

@@ -1,11 +1,34 @@
 <?php
 // Rider page, made for a phone screen.
 // The rider takes one job at a time: collect from each shop, then bring it to the customer.
+// A map shows the trip, and the rider can share their live location while they have the job.
 require __DIR__ . '/../includes/db.php';
 require __DIR__ . '/../includes/helpers.php';
 
 $user = requireRole($conn, 'rider');
 $riderId = $user['user_id'];
+
+// The order of the trip: the shop farthest from the customer first, the nearest shop last, then the customer.
+// Gives back [the shops in that order, km for the whole trip in straight lines].
+// Each shop needs latitude and longitude. Orders from before the map have no delivery spot: then the order stays as it is.
+function planTrip($shops, $dropLat, $dropLng)
+{
+    if ($dropLat === null) {
+        return [$shops, null];
+    }
+
+    usort($shops, function ($a, $b) use ($dropLat, $dropLng) {
+        return distanceKm($b['latitude'], $b['longitude'], $dropLat, $dropLng) <=> distanceKm($a['latitude'], $a['longitude'], $dropLat, $dropLng);
+    });
+
+    $km = 0;
+    foreach ($shops as $n => $shop) {
+        $next = $shops[$n + 1] ?? ['latitude' => $dropLat, 'longitude' => $dropLng];
+        $km += distanceKm($shop['latitude'], $shop['longitude'], $next['latitude'], $next['longitude']);
+    }
+
+    return [$shops, $km];
+}
 
 // The job the rider is doing now (if any)
 function currentJob($conn, $riderId)
@@ -62,7 +85,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (trim($_POST['code'] ?? '') !== $job['delivery_code']) {
             flash('That code is wrong. Ask the customer for the 4 digit code on their order page.', 'error');
         } else {
-            $stmt = mysqli_prepare($conn, "UPDATE orders SET status = 'delivered', delivered_at = NOW() WHERE order_id = ? AND rider_id = ? AND status = 'picked_up'");
+            // The rider's location is not needed any more, so it is wiped
+            $stmt = mysqli_prepare($conn, "UPDATE orders SET status = 'delivered', delivered_at = NOW(), rider_latitude = NULL, rider_longitude = NULL, rider_seen_at = NULL
+                                           WHERE order_id = ? AND rider_id = ? AND status = 'picked_up'");
             mysqli_stmt_bind_param($stmt, 'ii', $orderId, $riderId);
             mysqli_stmt_execute($stmt);
 
@@ -81,29 +106,47 @@ mysqli_stmt_bind_param($stmt, 'i', $riderId);
 mysqli_stmt_execute($stmt);
 $today = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
 
-// ---------- Stops of the current job ----------
+// ---------- Stops of the current job, and its map ----------
 $stops = [];
+$tripKm = null;
+$mapPoints = [];
 if ($job) {
-    $stmt = mysqli_prepare($conn, "SELECT os.status, s.name, s.address, s.phone,
+    $stmt = mysqli_prepare($conn, "SELECT os.status, s.name, s.address, s.phone, s.latitude, s.longitude,
                                           (SELECT SUM(quantity) FROM order_items i WHERE i.order_id = os.order_id AND i.shop_id = os.shop_id) AS items
                                    FROM order_shops os JOIN shops s ON s.shop_id = os.shop_id
-                                   WHERE os.order_id = ? AND os.status != 'rejected' ORDER BY s.distance_km");
+                                   WHERE os.order_id = ? AND os.status != 'rejected' ORDER BY s.name");
     mysqli_stmt_bind_param($stmt, 'i', $job['order_id']);
     mysqli_stmt_execute($stmt);
-    $stops = mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
+    [$stops, $tripKm] = planTrip(mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC), $job['latitude'], $job['longitude']);
+
+    if ($tripKm !== null) {
+        foreach ($stops as $n => $stop) {
+            $mapPoints[] = mapPoint($stop['latitude'], $stop['longitude'], 'S', ($n + 1) . '. ' . $stop['name']);
+        }
+        $mapPoints[] = mapPoint($job['latitude'], $job['longitude'], 'H', 'Drop: ' . $job['customer']);
+    }
 }
 
 // ---------- Jobs waiting for a rider ----------
 $jobs = [];
 if (!$job) {
-    $jobs = mysqli_fetch_all(mysqli_query($conn, "SELECT o.order_id, o.address, o.total, o.status, o.created_at,
-                                                         GROUP_CONCAT(s.name ORDER BY s.distance_km SEPARATOR ', ') AS shops,
+    $jobs = mysqli_fetch_all(mysqli_query($conn, "SELECT o.order_id, o.address, o.total, o.status, o.created_at, o.latitude, o.longitude,
+                                                         GROUP_CONCAT(s.name ORDER BY s.name SEPARATOR ', ') AS shops,
                                                          COUNT(*) AS shop_count
                                                   FROM orders o
                                                   JOIN order_shops os ON os.order_id = o.order_id AND os.status != 'rejected'
                                                   JOIN shops s ON s.shop_id = os.shop_id
                                                   WHERE o.rider_id IS NULL AND o.status IN ('preparing', 'ready')
                                                   GROUP BY o.order_id ORDER BY o.order_id"), MYSQLI_ASSOC);
+
+    // How long each trip is, so the rider can choose
+    foreach ($jobs as $n => $offer) {
+        $stmt = mysqli_prepare($conn, "SELECT s.latitude, s.longitude FROM order_shops os JOIN shops s ON s.shop_id = os.shop_id
+                                       WHERE os.order_id = ? AND os.status != 'rejected'");
+        mysqli_stmt_bind_param($stmt, 'i', $offer['order_id']);
+        mysqli_stmt_execute($stmt);
+        [, $jobs[$n]['trip_km']] = planTrip(mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC), $offer['latitude'], $offer['longitude']);
+    }
 }
 
 // ---------- Last deliveries ----------
@@ -147,6 +190,27 @@ $history = mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
                     <h2>Order #<?= $job['order_id'] ?></h2>
                     <?= orderStatus($job['status']) ?>
                 </div>
+
+                <?php if ($mapPoints): ?>
+                    <div class="map map-show small" data-points="<?= htmlspecialchars(json_encode($mapPoints)) ?>" data-line="1"></div>
+                    <p class="map-key"><span>Shops, in order</span><span class="key-home">Customer</span><span class="key-rider">You</span></p>
+                    <p class="trip-line">
+                        Trip about <?= kmText($tripKm) ?> in a straight line
+                        <a href="<?= htmlspecialchars(directionsLink($job['status'] === 'picked_up' ? array_slice($mapPoints, -1) : $mapPoints)) ?>" target="_blank" rel="noopener" class="btn btn-outline">Directions in Google Maps</a>
+                    </p>
+
+                    <div class="share-location" data-order="<?= $job['order_id'] ?>" data-url="<?= BASE_URL ?>rider/location.php">
+                        <?= tokenField() ?>
+                        <p class="share-ask">
+                            <strong>Share your location for this delivery?</strong>
+                            The customer and the shops see where you are on their map. It is sent every 15 seconds, only while you have this order,
+                            and it stops when the order is delivered. Only your last spot is kept, and it is wiped after delivery.
+                        </p>
+                        <p class="share-state muted">Not sharing your location.</p>
+                        <button type="button" class="btn btn-green share-start">Allow</button>
+                        <button type="button" class="btn btn-outline share-stop">Stop sharing</button>
+                    </div>
+                <?php endif; ?>
 
                 <ol class="stops">
                     <?php foreach ($stops as $stop): ?>
@@ -208,7 +272,12 @@ $history = mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
                             <strong>Order #<?= $offer['order_id'] ?> · <?= $offer['shop_count'] == 1 ? '1 shop' : $offer['shop_count'] . ' shops' ?></strong>
                             <span class="muted">Pickup: <?= htmlspecialchars($offer['shops']) ?></span>
                             <span class="muted">Drop: <?= htmlspecialchars($offer['address']) ?></span>
-                            <span>You earn <strong><?= money(RIDER_EARNING) ?></strong> · Collect <?= money($offer['total']) ?></span>
+                            <span>
+                                You earn <strong><?= money(RIDER_EARNING) ?></strong> · Collect <?= money($offer['total']) ?>
+                                <?php if ($offer['trip_km'] !== null): ?>
+                                    · Trip about <?= kmText($offer['trip_km']) ?>
+                                <?php endif; ?>
+                            </span>
                         </div>
                         <form method="post" action="index.php">
                             <?= tokenField() ?>
@@ -239,5 +308,9 @@ $history = mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
         </section>
     </main>
 
+<?php if ($mapPoints): ?>
+    <?php include __DIR__ . '/../includes/map-scripts.php'; ?>
+    <script src="<?= BASE_URL ?>js/rider-location.js"></script>
+<?php endif; ?>
 </body>
 </html>

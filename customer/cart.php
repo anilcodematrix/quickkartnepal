@@ -33,18 +33,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             unset($_SESSION['cart'][$key]);
         }
     } elseif ($action === 'add' || $action === 'plus') {
-        $stmt = mysqli_prepare($conn, 'SELECT p.name, p.stock, p.by_weight, s.is_open FROM products p JOIN shops s ON s.shop_id = p.shop_id WHERE p.product_id = ?');
+        $stmt = mysqli_prepare($conn, 'SELECT p.name, p.stock, p.by_weight, s.name AS shop_name, s.is_open, s.open_time, s.close_time, s.latitude, s.longitude, s.delivery_km
+                                       FROM products p JOIN shops s ON s.shop_id = p.shop_id WHERE p.product_id = ?');
         mysqli_stmt_bind_param($stmt, 'i', $productId);
         mysqli_stmt_execute($stmt);
         $product = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
 
         // How much one more of this line takes from the stock
         $each = $product && $product['by_weight'] ? $grams : 1;
+        // Does the shop deliver to the customer's spot?
+        [$lat, $lng] = customerSpot($user);
+        $tooFar = $product && $product['latitude'] !== null && distanceKm($lat, $lng, $product['latitude'], $product['longitude']) > $product['delivery_km'];
 
-        if (!$product) {
+        if (!$product || $product['latitude'] === null) {
             flash('That product is no longer sold.', 'error');
-        } elseif (!$product['is_open']) {
-            flash('That shop is closed right now.', 'error');
+        } elseif (!shopOpenNow($product)) {
+            flash($product['shop_name'] . ' is closed now (' . closedText($product) . ').', 'error');
+        } elseif ($tooFar) {
+            flash($product['shop_name'] . ' does not deliver to your spot. It delivers up to ' . (float) $product['delivery_km'] . ' km away.', 'error');
         } elseif ($product['by_weight'] ? !in_array($grams, WEIGHTS) : $grams !== 0) {
             flash('Please choose a weight.', 'error');
         } elseif (cartAmount($productId) + $each > $product['stock']) {
@@ -61,12 +67,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // ---------- Showing the cart ----------
 $cart = loadCart($conn);
 
-$closedShops = [];
-foreach ($cart['shops'] as $shop) {
-    if (!$shop['is_open']) {
-        $closedShops[] = $shop['name'];
-    }
-}
+// Closed shops, and shops that don't deliver to the customer's spot, stop the order
+[$lat, $lng, $hasSpot] = customerSpot($user);
+$problems = cartProblems($cart, $lat, $lng);
 
 $back = 'cart.php';
 $leftForFree = FREE_DELIVERY_FROM - $cart['subtotal'];
@@ -117,8 +120,11 @@ $leftForFree = FREE_DELIVERY_FROM - $cart['subtotal'];
                                     <h2><a href="shop.php?id=<?= $shopId ?>"><?= htmlspecialchars($shop['name']) ?></a></h2>
                                     <p class="np"><?= htmlspecialchars($shop['name_np'] ?? '') ?></p>
                                 </div>
-                                <?php if (!$shop['is_open']): ?>
-                                    <span class="status status-red">Closed now</span>
+                                <?php if (!$shop['open_now']): ?>
+                                    <span class="status status-red"><?= closedText($shop) ?></span>
+                                <?php elseif ($shop['latitude'] !== null): ?>
+                                    <?php $km = distanceKm($lat, $lng, $shop['latitude'], $shop['longitude']); ?>
+                                    <span class="status <?= $km > $shop['delivery_km'] ? 'status-red' : 'status-grey' ?>"><?= kmText($km) ?> away</span>
                                 <?php endif; ?>
                             </div>
 
@@ -166,11 +172,19 @@ $leftForFree = FREE_DELIVERY_FROM - $cart['subtotal'];
                     <p class="bill-line"><span>Delivery</span> <span><?= $cart['delivery_fee'] ? money($cart['delivery_fee']) : 'Free' ?></span></p>
                     <p class="bill-line bill-total"><span>Total</span> <span><?= money($cart['total']) ?></span></p>
 
-                    <?php if ($closedShops): ?>
-                        <p class="msg error">
-                            <?= htmlspecialchars(implode(', ', $closedShops)) ?> <?= count($closedShops) === 1 ? 'is' : 'are' ?> closed now.
-                            Remove those items to place the order.
-                        </p>
+                    <p class="deliver-spot">
+                        Delivering to <strong><?= $hasSpot ? htmlspecialchars($user['address'] ?: 'your pin on the map') : 'no spot yet' ?></strong>
+                        <a href="location.php?back=cart.php">Change</a>
+                    </p>
+
+                    <?php if (!$hasSpot): ?>
+                        <p class="msg error">Put your delivery spot on the map first, so we know which shops can deliver to you.</p>
+                        <a href="location.php?back=cart.php" class="btn btn-green btn-full">Set delivery spot</a>
+                    <?php elseif ($problems): ?>
+                        <?php foreach ($problems as $problem): ?>
+                            <p class="msg error"><?= htmlspecialchars($problem) ?></p>
+                        <?php endforeach; ?>
+                        <p class="note">Remove those items, or change your delivery spot, to place the order.</p>
                         <span class="btn btn-green btn-full disabled">Go to checkout</span>
                     <?php else: ?>
                         <a href="checkout.php" class="btn btn-green btn-full">Go to checkout</a>

@@ -1,5 +1,5 @@
 <?php
-// One order: where it is now, the delivery code, the rider, and what was bought from each shop.
+// One order: where it is now (with a map), the delivery code, the rider, and what was bought from each shop.
 // The customer sees their own orders. The admin can see every order.
 require __DIR__ . '/../includes/db.php';
 require __DIR__ . '/../includes/helpers.php';
@@ -29,7 +29,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'cance
     } else {
         mysqli_begin_transaction($conn);
 
-        $stmt = mysqli_prepare($conn, "UPDATE orders SET status = 'cancelled' WHERE order_id = ? AND status = ?");
+        $stmt = mysqli_prepare($conn, "UPDATE orders SET status = 'cancelled', rider_latitude = NULL, rider_longitude = NULL, rider_seen_at = NULL
+                                       WHERE order_id = ? AND status = ?");
         mysqli_stmt_bind_param($stmt, 'is', $orderId, $order['status']);
         mysqli_stmt_execute($stmt);
 
@@ -54,7 +55,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'cance
 }
 
 // ---------- Details ----------
-$stmt = mysqli_prepare($conn, 'SELECT os.*, s.name, s.name_np, s.phone AS shop_phone FROM order_shops os
+$stmt = mysqli_prepare($conn, 'SELECT os.*, s.name, s.name_np, s.phone AS shop_phone, s.latitude, s.longitude FROM order_shops os
                                JOIN shops s ON s.shop_id = os.shop_id WHERE os.order_id = ? ORDER BY s.name');
 mysqli_stmt_bind_param($stmt, 'i', $orderId);
 mysqli_stmt_execute($stmt);
@@ -83,6 +84,27 @@ if ($order['status'] === 'delivered') {
     $reached = count($steps);   // every step has a tick
 }
 $active = !in_array($order['status'], ['delivered', 'cancelled']);
+
+// The map: each shop, the delivery spot, and the rider (only while the rider shares their location).
+// Orders placed before the map was added have no delivery spot, so they have no map.
+$mapPoints = [];
+$riderNear = null;   // km from the rider to the delivery spot
+$arrivingIn = 0;     // minutes
+if ($order['latitude'] !== null) {
+    foreach ($parts as $part) {
+        if ($part['status'] !== 'rejected' && $part['latitude'] !== null) {
+            $mapPoints[] = mapPoint($part['latitude'], $part['longitude'], 'S', $part['name']);
+        }
+    }
+    $mapPoints[] = mapPoint($order['latitude'], $order['longitude'], 'H', 'Delivery spot');
+
+    if ($active && riderSpotFresh($order)) {
+        $mapPoints[] = mapPoint($order['rider_latitude'], $order['rider_longitude'], 'R', 'Rider');
+        // A bike in town goes about 20 km an hour: 3 minutes for each km, plus 2 minutes to park and come to the door
+        $riderNear = distanceKm($order['rider_latitude'], $order['rider_longitude'], $order['latitude'], $order['longitude']);
+        $arrivingIn = (int) round($riderNear * 3) + 2;
+    }
+}
 
 require_once __DIR__ . '/../includes/avatar.php';
 ?>
@@ -132,6 +154,19 @@ require_once __DIR__ . '/../includes/avatar.php';
                                 <li class="<?= $n < $reached ? 'done' : ($n === $reached ? 'now' : '') ?>"><?= $label ?></li>
                             <?php endforeach; ?>
                         </ol>
+                    <?php endif; ?>
+
+                    <?php if ($mapPoints): ?>
+                        <?php if ($riderNear !== null && $order['status'] === 'picked_up'): ?>
+                            <p class="arriving">Arriving in about <?= $arrivingIn ?> min <span class="muted">· the rider is <?= kmText($riderNear) ?> away</span></p>
+                        <?php elseif ($riderNear !== null): ?>
+                            <p class="arriving">The rider is on the way to the <?= count($parts) > 1 ? 'shops' : 'shop' ?></p>
+                        <?php endif; ?>
+                        <div class="map map-show order-map" data-points="<?= htmlspecialchars(json_encode($mapPoints)) ?>" data-line="1"></div>
+                        <p class="map-key">
+                            <span>Shop</span><span class="key-home">Delivery spot</span>
+                            <?php if ($riderNear !== null): ?><span class="key-rider">Rider (updates every 30 seconds)</span><?php endif; ?>
+                        </p>
                     <?php endif; ?>
 
                     <?php if ($active && !$isAdmin): ?>
@@ -215,5 +250,8 @@ require_once __DIR__ . '/../includes/avatar.php';
 
     <?php include __DIR__ . '/../includes/footer.php'; ?>
 
+<?php if ($mapPoints): ?>
+    <?php include __DIR__ . '/../includes/map-scripts.php'; ?>
+<?php endif; ?>
 </body>
 </html>

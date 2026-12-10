@@ -1,7 +1,8 @@
 <?php
 // The "Add" button for a product, or "− 2 +" when it is already in the cart.
 // Used for products sold by piece, and for each line on the cart page (e.g. Tomato 500 g).
-// Needs $product (with stock and is_open; a cart line also has grams) and $back (the page to come back to).
+// Needs $product (with stock and open_now; a cart line also has grams) and $back (the page to come back to).
+// When $product['too_far'] is true, the shop does not deliver to the customer's spot.
 $grams = $product['grams'] ?? 0;
 $inCart = $_SESSION['cart'][cartKey($product['product_id'], $grams)] ?? 0;
 
@@ -14,8 +15,10 @@ $anchor = isset($product['grams']) ? '#p' . $product['product_id'] . '-' . $gram
 ?>
 <?php if (!$inCart && !inStock($product)): ?>
     <span class="sold-out">Out of stock</span>
-<?php elseif (!$product['is_open']): ?>
+<?php elseif (!$product['open_now']): ?>
     <span class="sold-out">Shop closed</span>
+<?php elseif (!$inCart && !empty($product['too_far'])): ?>
+    <span class="sold-out">Too far</span>
 <?php else: ?>
     <form method="post" action="<?= BASE_URL ?>customer/cart.php" class="<?= $inCart ? 'stepper' : 'add-form' ?>">
         <?= tokenField() ?>
