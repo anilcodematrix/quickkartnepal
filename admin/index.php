@@ -347,6 +347,21 @@ if ($tab === 'payouts') {
             </section>
 
         <?php elseif ($tab === 'shops'): ?>
+            <?php
+            // Every shop that is on the map
+            $mapPoints = [];
+            foreach ($shops as $shop) {
+                if ($shop['latitude'] !== null) {
+                    $mapPoints[] = mapPoint($shop['latitude'], $shop['longitude'], 'S', $shop['name'] . ' · delivers up to ' . (float) $shop['delivery_km'] . ' km');
+                }
+            }
+            ?>
+            <?php if ($mapPoints): ?>
+                <section class="box">
+                    <div class="map map-show" data-points="<?= htmlspecialchars(json_encode($mapPoints)) ?>"></div>
+                </section>
+            <?php endif; ?>
+
             <section class="box table-box">
                 <table class="table">
                     <thead>
@@ -357,11 +372,19 @@ if ($tab === 'payouts') {
                             <tr>
                                 <td>
                                     <strong><?= htmlspecialchars($shop['name']) ?></strong>
-                                    <small><?= htmlspecialchars($shop['address'] ?? '') ?></small>
+                                    <small><?= htmlspecialchars($shop['address'] ?? '') ?> · <?= shopHours($shop) ?></small>
                                 </td>
                                 <td><?= $shop['products'] ?></td>
                                 <td><?= $shop['orders'] ?></td>
-                                <td><?= $shop['is_open'] ? '<span class="status status-green">Open</span>' : '<span class="status status-red">Closed</span>' ?></td>
+                                <td>
+                                    <?php if ($shop['latitude'] === null): ?>
+                                        <span class="status status-yellow">Not on the map</span>
+                                    <?php elseif (shopOpenNow($shop)): ?>
+                                        <span class="status status-green">Open</span>
+                                    <?php else: ?>
+                                        <span class="status status-red"><?= closedText($shop) ?></span>
+                                    <?php endif; ?>
+                                </td>
                                 <td>
                                     <form method="post" action="index.php" class="owner-form">
                                         <?= tokenField() ?>
@@ -459,5 +482,8 @@ if ($tab === 'payouts') {
     </main>
 
 </div>
+<?php if (!empty($mapPoints)): ?>
+    <?php include __DIR__ . '/../includes/map-scripts.php'; ?>
+<?php endif; ?>
 </body>
 </html>

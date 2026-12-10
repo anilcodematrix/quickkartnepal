@@ -21,6 +21,8 @@ CREATE TABLE IF NOT EXISTS users (
     email      VARCHAR(150) NOT NULL UNIQUE,
     phone      VARCHAR(20),
     address    VARCHAR(255),
+    latitude   DECIMAL(9,6),
+    longitude  DECIMAL(9,6),
     photo      VARCHAR(255),
     google_id  VARCHAR(50) UNIQUE,
     password   VARCHAR(255),
@@ -29,6 +31,8 @@ CREATE TABLE IF NOT EXISTS users (
     role       ENUM('customer', 'vendor', 'rider', 'admin') NOT NULL DEFAULT 'customer',
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
+-- latitude, longitude: the customer's delivery spot, picked on the map (customer/location.php or checkout).
+-- Empty (NULL) until the customer picks it; pages then use Tokha-8 (DEFAULT_LAT / DEFAULT_LNG in helpers.php).
 
 -- If your database was made with an older copy of this file,
 -- these lines add the new columns. Safe to run more than once.
@@ -36,7 +40,9 @@ ALTER TABLE users
     CHANGE COLUMN IF EXISTS id user_id INT NOT NULL AUTO_INCREMENT,
     ADD COLUMN IF NOT EXISTS phone     VARCHAR(20)  AFTER email,
     ADD COLUMN IF NOT EXISTS address   VARCHAR(255) AFTER phone,
-    ADD COLUMN IF NOT EXISTS photo     VARCHAR(255) AFTER address,
+    ADD COLUMN IF NOT EXISTS latitude  DECIMAL(9,6) AFTER address,
+    ADD COLUMN IF NOT EXISTS longitude DECIMAL(9,6) AFTER latitude,
+    ADD COLUMN IF NOT EXISTS photo     VARCHAR(255) AFTER longitude,
     ADD COLUMN IF NOT EXISTS google_id VARCHAR(50)  UNIQUE AFTER photo,
     MODIFY password VARCHAR(255) NULL,
     ADD COLUMN IF NOT EXISTS reset_code_hash CHAR(64) UNIQUE AFTER password,
@@ -49,7 +55,12 @@ VALUES ('Admin', 'admin@quickkart.test', '$2y$10$hESE5PeV8E59D6.yLnUMPOjOgjhpNGa
 -- Kirana shops
 -- user_id is the vendor who owns the shop (one shop for each vendor).
 -- A shop has no owner (NULL) when its vendor account is deleted; the admin can then give it to another vendor.
--- distance_km is typed in by the vendor for now (distance from Tokha-8)
+-- latitude, longitude: where the shop is, picked by the vendor on the map.
+--   A shop with no spot yet (NULL) is not shown to customers, because we can't tell who it can deliver to.
+-- delivery_km: the shop delivers to customers up to this many km away (straight line on the map).
+-- open_time, close_time: opening hours. Customers can order only between these times,
+--   and only when is_open = 1 (the vendor's "Close the shop" button, for a day off).
+-- lead_days: how many days the shop's supplier takes to bring new stock (used by the demand forecast).
 CREATE TABLE IF NOT EXISTS shops (
     shop_id     INT AUTO_INCREMENT PRIMARY KEY,
     user_id     INT UNIQUE,
@@ -57,7 +68,12 @@ CREATE TABLE IF NOT EXISTS shops (
     name_np     VARCHAR(100),
     address     VARCHAR(150),
     phone       VARCHAR(20),
-    distance_km DECIMAL(4,1),
+    latitude    DECIMAL(9,6),
+    longitude   DECIMAL(9,6),
+    delivery_km DECIMAL(3,1) NOT NULL DEFAULT 3.0,
+    open_time   TIME NOT NULL DEFAULT '07:00:00',
+    close_time  TIME NOT NULL DEFAULT '21:00:00',
+    lead_days   TINYINT NOT NULL DEFAULT 2,
     photo       VARCHAR(255),
     is_open     TINYINT(1) NOT NULL DEFAULT 1,
     created_at  DATETIME DEFAULT CURRENT_TIMESTAMP,
@@ -65,11 +81,19 @@ CREATE TABLE IF NOT EXISTS shops (
 );
 
 -- For databases made with an older copy of this file. Safe to run more than once.
+-- (distance_km was a distance the vendor typed in. The map spot replaces it.)
 ALTER TABLE shops
     CHANGE COLUMN IF EXISTS id shop_id INT NOT NULL AUTO_INCREMENT,
-    ADD COLUMN IF NOT EXISTS user_id INT UNIQUE AFTER shop_id,
-    ADD COLUMN IF NOT EXISTS phone   VARCHAR(20) AFTER address,
-    ADD COLUMN IF NOT EXISTS is_open TINYINT(1) NOT NULL DEFAULT 1 AFTER photo,
+    ADD COLUMN IF NOT EXISTS user_id     INT UNIQUE AFTER shop_id,
+    ADD COLUMN IF NOT EXISTS phone       VARCHAR(20) AFTER address,
+    ADD COLUMN IF NOT EXISTS latitude    DECIMAL(9,6) AFTER phone,
+    ADD COLUMN IF NOT EXISTS longitude   DECIMAL(9,6) AFTER latitude,
+    ADD COLUMN IF NOT EXISTS delivery_km DECIMAL(3,1) NOT NULL DEFAULT 3.0 AFTER longitude,
+    ADD COLUMN IF NOT EXISTS open_time   TIME NOT NULL DEFAULT '07:00:00' AFTER delivery_km,
+    ADD COLUMN IF NOT EXISTS close_time  TIME NOT NULL DEFAULT '21:00:00' AFTER open_time,
+    ADD COLUMN IF NOT EXISTS lead_days   TINYINT NOT NULL DEFAULT 2 AFTER close_time,
+    ADD COLUMN IF NOT EXISTS is_open     TINYINT(1) NOT NULL DEFAULT 1 AFTER photo,
+    DROP COLUMN IF EXISTS distance_km,
     ADD CONSTRAINT fk_shops_user FOREIGN KEY IF NOT EXISTS (user_id) REFERENCES users (user_id) ON DELETE SET NULL;
 
 -- Products that a shop sells. Prices are whole rupees (NPR).
@@ -77,14 +101,17 @@ ALTER TABLE shops
 -- by_weight = 1: sold by weight, like vegetables and fruits. The customer chooses 250 g, 500 g or 1 kg.
 --   Then price is the price of 1 kg, and stock is in grams (12.5 kg = 12500).
 -- by_weight = 0: sold by piece or packet. stock is how many there are.
+-- barcode: the number under the bars on the packet (optional). The vendor can scan or type it to find the product.
 -- reorder_point: when stock is this much or less, the product shows as "Reorder" (grams for products sold by weight).
 --   Empty (NULL) means the normal rule: 5 pieces, or 2 kg for products sold by weight.
--- expiry_date: when the current stock goes bad (optional). It shows as "Near expiry" 7 days before.
+-- expiry_date: the earliest expiry date of the stock that is left (see product_batches below).
+--   It shows as "Near expiry" 7 days before. Empty means the stock has no expiry date.
 CREATE TABLE IF NOT EXISTS products (
     product_id    INT AUTO_INCREMENT PRIMARY KEY,
     shop_id       INT NOT NULL,
     name          VARCHAR(100) NOT NULL,
     name_np       VARCHAR(100),
+    barcode       VARCHAR(30),
     category      VARCHAR(30) NOT NULL,
     price         INT NOT NULL,
     unit          VARCHAR(20) NOT NULL,
@@ -95,14 +122,37 @@ CREATE TABLE IF NOT EXISTS products (
     photo         VARCHAR(255),
     created_at    DATETIME DEFAULT CURRENT_TIMESTAMP,
     UNIQUE (shop_id, name),
+    UNIQUE KEY shop_barcode (shop_id, barcode),
     FOREIGN KEY (shop_id) REFERENCES shops (shop_id) ON DELETE CASCADE
 );
 
 -- For databases made with an older copy of this file. Safe to run more than once.
 ALTER TABLE products
+    ADD COLUMN IF NOT EXISTS barcode       VARCHAR(30) AFTER name_np,
     ADD COLUMN IF NOT EXISTS by_weight     TINYINT(1) NOT NULL DEFAULT 0 AFTER unit,
     ADD COLUMN IF NOT EXISTS reorder_point INT AFTER stock,
-    ADD COLUMN IF NOT EXISTS expiry_date   DATE AFTER reorder_point;
+    ADD COLUMN IF NOT EXISTS expiry_date   DATE AFTER reorder_point,
+    ADD UNIQUE KEY IF NOT EXISTS shop_barcode (shop_id, barcode);
+
+-- Stock comes in batches, and each batch can have its own expiry date.
+-- Example: 10 packets of milk that expire on 12 Dec, then 20 more that expire on 15 Dec.
+-- quantity is how much of the batch is still left (grams for products sold by weight).
+-- The batch that expires first is sold first (FEFO: "first expiry, first out").
+-- products.stock stays the total, and products.expiry_date is the earliest date of the batches that are left.
+-- A batch with no expiry date (NULL) is sold last.
+CREATE TABLE IF NOT EXISTS product_batches (
+    batch_id    INT AUTO_INCREMENT PRIMARY KEY,
+    product_id  INT NOT NULL,
+    quantity    INT NOT NULL,
+    expiry_date DATE,
+    added_at    DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (product_id) REFERENCES products (product_id) ON DELETE CASCADE
+);
+
+-- Products added before batches existed: their stock becomes one batch. Safe to run more than once.
+INSERT INTO product_batches (product_id, quantity, expiry_date)
+SELECT product_id, stock, expiry_date FROM products p
+WHERE stock > 0 AND NOT EXISTS (SELECT 1 FROM product_batches b WHERE b.product_id = p.product_id);
 
 -- One order from a customer. It can have items from more than one shop:
 -- one rider collects from every shop and brings everything together.
@@ -125,6 +175,11 @@ CREATE TABLE IF NOT EXISTS orders (
     delivery_fee  INT NOT NULL,
     total         INT NOT NULL,
     delivery_code CHAR(4) NOT NULL,
+    latitude        DECIMAL(9,6),
+    longitude       DECIMAL(9,6),
+    rider_latitude  DECIMAL(9,6),
+    rider_longitude DECIMAL(9,6),
+    rider_seen_at   DATETIME,
     created_at    DATETIME DEFAULT CURRENT_TIMESTAMP,
     delivered_at  DATETIME,
     FOREIGN KEY (user_id) REFERENCES users (user_id) ON DELETE CASCADE,
@@ -134,6 +189,15 @@ CREATE TABLE IF NOT EXISTS orders (
 -- it can't be called user_id too, so it is named after the rider's role.
 -- delivery_code: 4 digits the customer tells the rider when the order arrives.
 -- payment: only 'cash' (cash on delivery) for now.
+-- latitude, longitude: the delivery spot the customer put on the map at checkout.
+-- rider_latitude, rider_longitude, rider_seen_at: where the rider's phone was last (sent every 15 seconds
+--   while the rider has this order, only if the rider allows it). Wiped when the order is delivered.
+ALTER TABLE orders
+    ADD COLUMN IF NOT EXISTS latitude        DECIMAL(9,6) AFTER delivery_code,
+    ADD COLUMN IF NOT EXISTS longitude       DECIMAL(9,6) AFTER latitude,
+    ADD COLUMN IF NOT EXISTS rider_latitude  DECIMAL(9,6) AFTER longitude,
+    ADD COLUMN IF NOT EXISTS rider_longitude DECIMAL(9,6) AFTER rider_latitude,
+    ADD COLUMN IF NOT EXISTS rider_seen_at   DATETIME AFTER rider_longitude;
 
 -- Each shop's part of an order. Every shop accepts (or rejects) and packs its own part.
 -- status: new, accepted, ready, rejected

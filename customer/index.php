@@ -1,10 +1,15 @@
 <?php
-// Customer dashboard: search, categories, the current order, buy again and nearby shops.
+// Customer dashboard: search, categories, the current order, buy again and nearby shops (with a map).
+// Products come only from shops that deliver to the customer's spot.
 require __DIR__ . '/../includes/db.php';
 require __DIR__ . '/../includes/helpers.php';
 
 $user = requireRole($conn, 'customer');
 $firstName = explode(' ', $user['name'])[0];
+
+// The customer's delivery spot (Tokha-8 until they pick one), and the SQL for "km from the spot to the shop"
+[$lat, $lng, $hasSpot] = customerSpot($user);
+$distance = distanceSql($lat, $lng);
 
 $search = trim($_GET['q'] ?? '');
 $category = $_GET['category'] ?? '';
@@ -28,35 +33,45 @@ mysqli_stmt_bind_param($stmt, 'i', $user['user_id']);
 mysqli_stmt_execute($stmt);
 $currentOrder = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
 
-// Products and shops to show
+// Products and shops to show.
+// $productSql gives products from shops that deliver to the customer's spot; each page part adds "AND ...".
 $products = [];
-$productSql = 'SELECT p.*, s.name AS shop_name, s.is_open FROM products p JOIN shops s ON s.shop_id = p.shop_id';
+$productSql = 'SELECT p.*, s.name AS shop_name, ' . OPEN_NOW_SQL . " AS open_now FROM products p JOIN shops s ON s.shop_id = p.shop_id
+               WHERE s.latitude IS NOT NULL AND $distance <= s.delivery_km";
+// Shops: those that deliver to the customer first, then the others, nearest first
+$shopSql = "SELECT s.* FROM shops s WHERE s.latitude IS NOT NULL";
+$shopOrder = " ORDER BY $distance > s.delivery_km, $distance";
 
 if ($search !== '') {
     $like = '%' . $search . '%';
 
-    $stmt = mysqli_prepare($conn, "$productSql WHERE p.name LIKE ? OR p.name_np LIKE ? ORDER BY " . OUT_OF_STOCK_SQL . ", s.distance_km, p.name LIMIT 24");
+    $stmt = mysqli_prepare($conn, "$productSql AND (p.name LIKE ? OR p.name_np LIKE ?) ORDER BY " . OUT_OF_STOCK_SQL . ", $distance, p.name LIMIT 24");
     mysqli_stmt_bind_param($stmt, 'ss', $like, $like);
     mysqli_stmt_execute($stmt);
     $products = mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
 
-    $stmt = mysqli_prepare($conn, 'SELECT * FROM shops WHERE name LIKE ? OR name_np LIKE ? ORDER BY distance_km');
+    $stmt = mysqli_prepare($conn, "$shopSql AND (s.name LIKE ? OR s.name_np LIKE ?) $shopOrder");
     mysqli_stmt_bind_param($stmt, 'ss', $like, $like);
     mysqli_stmt_execute($stmt);
     $shops = mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
 } else {
     if ($category !== '') {
-        $stmt = mysqli_prepare($conn, "$productSql WHERE p.category = ? ORDER BY " . OUT_OF_STOCK_SQL . ", s.distance_km, p.name");
+        $stmt = mysqli_prepare($conn, "$productSql AND p.category = ? ORDER BY " . OUT_OF_STOCK_SQL . ", $distance, p.name");
         mysqli_stmt_bind_param($stmt, 's', $category);
         mysqli_stmt_execute($stmt);
         $products = mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
     }
 
-    $shops = mysqli_fetch_all(mysqli_query($conn, 'SELECT * FROM shops ORDER BY distance_km'), MYSQLI_ASSOC);
+    $shops = mysqli_fetch_all(mysqli_query($conn, $shopSql . $shopOrder), MYSQLI_ASSOC);
+}
+
+// Distance, "too far" and "open now" for each shop card
+foreach ($shops as $i => $shop) {
+    $shops[$i] = addShopInfo($shop, $lat, $lng);
 }
 
 // "Buy again": products from orders that were delivered to this customer
-$stmt = mysqli_prepare($conn, "$productSql WHERE p.product_id IN (
+$stmt = mysqli_prepare($conn, "$productSql AND p.product_id IN (
                                    SELECT i.product_id FROM order_items i JOIN orders o ON o.order_id = i.order_id
                                    WHERE o.user_id = ? AND o.status = 'delivered')
                                ORDER BY p.name LIMIT 8");
@@ -64,11 +79,17 @@ mysqli_stmt_bind_param($stmt, 'i', $user['user_id']);
 mysqli_stmt_execute($stmt);
 $buyAgain = mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
 
-// Fresh vegetables and fruits (sold by weight) from open shops, nearest shop first
+// Fresh vegetables and fruits (sold by weight) from shops that are open now, nearest shop first
 $fresh = [];
 if ($search === '' && $category === '') {
-    $fresh = mysqli_fetch_all(mysqli_query($conn, "$productSql WHERE p.by_weight = 1 AND s.is_open = 1 AND NOT (" . OUT_OF_STOCK_SQL . ")
-                                                   ORDER BY s.distance_km, p.name LIMIT 8"), MYSQLI_ASSOC);
+    $fresh = mysqli_fetch_all(mysqli_query($conn, "$productSql AND p.by_weight = 1 AND " . OPEN_NOW_SQL . " AND NOT (" . OUT_OF_STOCK_SQL . ")
+                                                   ORDER BY $distance, p.name LIMIT 8"), MYSQLI_ASSOC);
+}
+
+// The map of shops: the customer's spot, and every shop with its distance
+$mapPoints = [mapPoint($lat, $lng, 'H', $hasSpot ? 'Your delivery spot' : DEFAULT_PLACE . ' (set your spot)')];
+foreach ($shops as $shop) {
+    $mapPoints[] = mapPoint($shop['latitude'], $shop['longitude'], 'S', $shop['name'] . ' · ' . kmText($shop['distance']), 'shop.php?id=' . $shop['shop_id']);
 }
 
 $cart = loadCart($conn);
@@ -88,7 +109,10 @@ $cart = loadCart($conn);
 
     <section class="welcome">
         <div class="container">
-            <p class="deliver-to">Delivering to <strong><?= htmlspecialchars($user['address'] ?: 'Tokha-8, Kathmandu') ?></strong></p>
+            <p class="deliver-to">
+                Delivering to <strong><?= $hasSpot ? htmlspecialchars($user['address'] ?: 'your pin on the map') : DEFAULT_PLACE ?></strong>
+                <a href="location.php"><?= $hasSpot ? 'Change' : 'Set your spot' ?></a>
+            </p>
             <h1>Namaste, <?= htmlspecialchars($firstName) ?></h1>
             <p class="nepali">आज के चाहियो?</p>
 
@@ -116,6 +140,13 @@ $cart = loadCart($conn);
 
     <main class="container page-body">
         <?= showFlash() ?>
+
+        <?php if (!$hasSpot): ?>
+            <p class="msg spot-msg">
+                You see shops near <?= DEFAULT_PLACE ?> now.
+                <a href="location.php">Put your home on the map</a> to see the shops that deliver to you.
+            </p>
+        <?php endif; ?>
 
         <?php if ($currentOrder): ?>
             <a href="order.php?id=<?= $currentOrder['order_id'] ?>" class="order-banner">
@@ -183,10 +214,14 @@ $cart = loadCart($conn);
 
         <?php if ($category === '' && ($search === '' || $shops)): ?>
             <section class="block" id="shops">
-                <h2><?= $search !== '' ? 'Shops' : 'Kirana shops near Tokha' ?></h2>
+                <h2><?= $search !== '' ? 'Shops' : 'Kirana shops near you' ?></h2>
                 <?php if (!$shops): ?>
                     <div class="box empty">No shops on QuickKart yet. Please check again soon.</div>
                 <?php else: ?>
+                    <?php if ($search === ''): ?>
+                        <div class="map map-show shops-map" data-points="<?= htmlspecialchars(json_encode($mapPoints)) ?>"></div>
+                        <p class="map-key"><span class="key-home">You</span><span>Shops (click one to open it)</span></p>
+                    <?php endif; ?>
                     <div class="shops">
                         <?php foreach ($shops as $i => $shop): ?>
                             <?php include __DIR__ . '/../includes/shop-card.php'; ?>
@@ -202,5 +237,6 @@ $cart = loadCart($conn);
     <?php include __DIR__ . '/../includes/footer.php'; ?>
 
     <script src="<?= BASE_URL ?>js/weight.js"></script>
+    <?php include __DIR__ . '/../includes/map-scripts.php'; ?>
 </body>
 </html>

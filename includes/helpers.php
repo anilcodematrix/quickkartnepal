@@ -41,6 +41,19 @@ const OUT_OF_STOCK_SQL = 'stock < IF(by_weight = 1, ' . WEIGHTS[0] . ', 1)';
 const NEAR_EXPIRY_DAYS = 7;
 const NEAR_EXPIRY_SQL = 'expiry_date IS NOT NULL AND expiry_date <= CURDATE() + INTERVAL ' . NEAR_EXPIRY_DAYS . ' DAY';
 
+// ---------- Map settings ----------
+
+// Tokha-8, Kathmandu (the demo area). Used when a customer has not put their spot on the map yet.
+const DEFAULT_LAT = 27.7525;
+const DEFAULT_LNG = 85.3266;
+const DEFAULT_PLACE = 'Tokha-8, Kathmandu';
+
+// A spot must be inside Nepal (a box around the country), so a wrong click far away is not saved
+const NEPAL_BOX = ['lat' => [26.3, 30.5], 'lng' => [80.0, 88.3]];
+
+// A shop can choose to deliver up to 1 to 10 km away
+const DELIVERY_KM_CHOICES = [1, 2, 3, 4, 5, 6, 8, 10];
+
 // ---------- Logged in user ----------
 
 // Only lets in a logged in user with this role (or one of these roles).
@@ -58,7 +71,7 @@ function requireRole($conn, $roles)
         exit;
     }
 
-    $stmt = mysqli_prepare($conn, 'SELECT user_id, name, email, phone, address, photo, role FROM users WHERE user_id = ?');
+    $stmt = mysqli_prepare($conn, 'SELECT user_id, name, email, phone, address, latitude, longitude, photo, role FROM users WHERE user_id = ?');
     mysqli_stmt_bind_param($stmt, 'i', $_SESSION['user_id']);
     mysqli_stmt_execute($stmt);
     $user = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
@@ -373,7 +386,8 @@ function loadCart($conn)
 
     // The keys are product ids. intval makes sure they are only numbers.
     $ids = implode(',', array_map('intval', array_keys($lines)));
-    $result = mysqli_query($conn, "SELECT p.*, s.name AS shop_name, s.name_np AS shop_name_np, s.is_open
+    $result = mysqli_query($conn, "SELECT p.*, s.name AS shop_name, s.name_np AS shop_name_np, s.is_open, s.open_time, s.close_time,
+                                          s.latitude, s.longitude, s.delivery_km
                                    FROM products p JOIN shops s ON s.shop_id = p.shop_id
                                    WHERE p.product_id IN ($ids) ORDER BY s.name, p.name");
     $_SESSION['cart'] = [];
@@ -405,6 +419,7 @@ function loadCart($conn)
             $_SESSION['cart'][cartKey($id, $grams)] = $fits;
 
             $item = $product;
+            $item['open_now'] = shopOpenNow($product);
             $item['grams'] = $grams;
             $item['quantity'] = $fits;
             $item['price'] = $product['by_weight'] ? weightPrice($product['price'], $grams) : $product['price'];
@@ -417,6 +432,12 @@ function loadCart($conn)
                     'name' => $product['shop_name'],
                     'name_np' => $product['shop_name_np'],
                     'is_open' => $product['is_open'],
+                    'open_time' => $product['open_time'],
+                    'close_time' => $product['close_time'],
+                    'open_now' => shopOpenNow($product),
+                    'latitude' => $product['latitude'],
+                    'longitude' => $product['longitude'],
+                    'delivery_km' => $product['delivery_km'],
                     'items' => [],
                     'subtotal' => 0,
                 ];
@@ -440,6 +461,154 @@ function loadCart($conn)
     $cart['total'] = $cart['subtotal'] + $cart['delivery_fee'];
 
     return $cart;
+}
+
+// ---------- Shops: opening hours ----------
+
+// Can customers order from the shop right now? The vendor has not pressed "Close the shop",
+// and the time now is inside the opening hours. The same rule in SQL is OPEN_NOW_SQL (for a shop called s).
+function shopOpenNow($shop)
+{
+    $now = date('H:i:s');
+    return $shop['is_open'] && $now >= $shop['open_time'] && $now < $shop['close_time'];
+}
+
+const OPEN_NOW_SQL = '(s.is_open = 1 AND CURTIME() >= s.open_time AND CURTIME() < s.close_time)';
+
+// "7:00 am" from "07:00:00"
+function timeText($time)
+{
+    return date('g:i a', strtotime($time));
+}
+
+// "7:00 am – 9:00 pm"
+function shopHours($shop)
+{
+    return timeText($shop['open_time']) . ' – ' . timeText($shop['close_time']);
+}
+
+// Why a shop is closed now: "Closed today", "Opens at 7:00 am" or "Closed · opens 7:00 am tomorrow"
+function closedText($shop)
+{
+    if (!$shop['is_open']) {
+        return 'Closed today';
+    }
+
+    return date('H:i:s') < $shop['open_time'] ? 'Opens at ' . timeText($shop['open_time']) : 'Closed · opens ' . timeText($shop['open_time']) . ' tomorrow';
+}
+
+// ---------- Map: spots and distances ----------
+// A spot is a latitude and longitude, like 27.7525, 85.3266 (picked on a map, see js/map.js).
+
+// Is this a real spot inside Nepal? (numbers from a form)
+function validSpot($lat, $lng)
+{
+    return is_numeric($lat) && is_numeric($lng)
+        && $lat >= NEPAL_BOX['lat'][0] && $lat <= NEPAL_BOX['lat'][1]
+        && $lng >= NEPAL_BOX['lng'][0] && $lng <= NEPAL_BOX['lng'][1];
+}
+
+// The customer's delivery spot: [latitude, longitude, true], or Tokha-8 and false if they have not picked one
+function customerSpot($user)
+{
+    if ($user['latitude'] !== null && $user['longitude'] !== null) {
+        return [(float) $user['latitude'], (float) $user['longitude'], true];
+    }
+
+    return [DEFAULT_LAT, DEFAULT_LNG, false];
+}
+
+// Distance in km between two spots, in a straight line over the earth (the haversine formula).
+// Roads are longer, so this is the shortest the trip can be.
+function distanceKm($lat1, $lng1, $lat2, $lng2)
+{
+    $dLat = deg2rad($lat2 - $lat1);
+    $dLng = deg2rad($lng2 - $lng1);
+    $a = sin($dLat / 2) ** 2 + cos(deg2rad($lat1)) * cos(deg2rad($lat2)) * sin($dLng / 2) ** 2;
+
+    return 6371 * 2 * asin(sqrt($a));   // 6371 km is the radius of the earth
+}
+
+// The same formula in SQL: km from a spot to the shop s, e.g. "ORDER BY " . distanceSql($lat, $lng).
+// (float) makes sure only numbers go into the SQL.
+function distanceSql($lat, $lng)
+{
+    $lat = (float) $lat;
+    $lng = (float) $lng;
+
+    return "(6371 * 2 * ASIN(SQRT(POWER(SIN(RADIANS(s.latitude - $lat) / 2), 2)
+            + COS(RADIANS($lat)) * COS(RADIANS(s.latitude)) * POWER(SIN(RADIANS(s.longitude - $lng) / 2), 2))))";
+}
+
+// "850 m" or "2.4 km"
+function kmText($km)
+{
+    return $km < 1 ? round($km * 1000 / 10) * 10 . ' m' : round($km, 1) . ' km';
+}
+
+// Rough delivery time: about 15 minutes to pack the order, then about 6 minutes for each km on a bike
+function deliveryMinutes($km)
+{
+    return (int) round(15 + $km * 6);
+}
+
+// Adds distance (km from the customer), too_far (the shop does not deliver that far) and open_now to a shop row
+function addShopInfo($shop, $lat, $lng)
+{
+    $shop['distance'] = distanceKm($lat, $lng, $shop['latitude'], $shop['longitude']);
+    $shop['too_far'] = $shop['distance'] > $shop['delivery_km'];
+    $shop['open_now'] = shopOpenNow($shop);
+
+    return $shop;
+}
+
+// What stops a cart from being ordered to this delivery spot: shops that are closed now,
+// or that don't deliver that far. Gives back a list of messages (empty = everything is fine).
+function cartProblems($cart, $lat, $lng)
+{
+    $problems = [];
+
+    foreach ($cart['shops'] as $shop) {
+        if ($shop['latitude'] === null) {
+            $problems[] = $shop['name'] . ' is not taking orders yet.';
+        } elseif (!$shop['open_now']) {
+            $problems[] = $shop['name'] . ' is closed now (' . closedText($shop) . ').';
+        } else {
+            $km = distanceKm($lat, $lng, $shop['latitude'], $shop['longitude']);
+            if ($km > $shop['delivery_km']) {
+                $problems[] = $shop['name'] . ' delivers up to ' . (float) $shop['delivery_km'] . ' km away, and your delivery spot is ' . kmText($km) . ' away.';
+            }
+        }
+    }
+
+    return $problems;
+}
+
+// The rider's phone sends its spot every 15 seconds while it shares it (rider/location.php).
+// Show it only if it came in the last 2 minutes, so an old spot is not shown as if the rider is there now.
+function riderSpotFresh($order)
+{
+    return $order['rider_seen_at'] !== null && $order['rider_latitude'] !== null && strtotime($order['rider_seen_at']) >= time() - 120;
+}
+
+// A spot for a map, written as data for js/map.js. Letters: S = shop, H = home (delivery spot), R = rider.
+function mapPoint($lat, $lng, $letter, $label, $link = '')
+{
+    return ['lat' => (float) $lat, 'lng' => (float) $lng, 'letter' => $letter, 'label' => $label, 'link' => $link];
+}
+
+// Google Maps directions through the spots in order (the last one is where the trip ends).
+// Opens the Google Maps app on a phone. The start is where the phone is now.
+function directionsLink($points)
+{
+    $last = array_pop($points);
+    $url = 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' . $last['lat'] . ',' . $last['lng'];
+
+    if ($points) {
+        $url .= '&waypoints=' . implode('|', array_map(fn($p) => $p['lat'] . ',' . $p['lng'], $points));
+    }
+
+    return $url;
 }
 
 // ---------- Vendors ----------
@@ -514,6 +683,90 @@ function unpaidAmount($conn, $shopId)
     return (int) mysqli_fetch_row(mysqli_stmt_get_result($stmt))[0];
 }
 
+// ---------- Stock batches ----------
+// Stock comes in batches, each with its own expiry date (the product_batches table).
+// products.stock is the total. The batch that expires first is sold first (FEFO).
+// Amounts are grams for products sold by weight, pieces for the others.
+
+// The batches of a product that are still left, in the order they are sold (earliest expiry first, no date last)
+function productBatches($conn, $productId)
+{
+    $stmt = mysqli_prepare($conn, 'SELECT * FROM product_batches WHERE product_id = ? AND quantity > 0
+                                   ORDER BY expiry_date IS NULL, expiry_date, batch_id');
+    mysqli_stmt_bind_param($stmt, 'i', $productId);
+    mysqli_stmt_execute($stmt);
+
+    return mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
+}
+
+// products.expiry_date is the earliest date of the batches that are left,
+// so "Near expiry" and "Expired" are about the stock that is on the shelf now
+function updateExpiry($conn, $productId)
+{
+    $stmt = mysqli_prepare($conn, 'UPDATE products SET expiry_date = (SELECT MIN(expiry_date) FROM product_batches WHERE product_id = ? AND quantity > 0)
+                                   WHERE product_id = ?');
+    mysqli_stmt_bind_param($stmt, 'ii', $productId, $productId);
+    mysqli_stmt_execute($stmt);
+}
+
+// New stock arrived: adds it as a batch and to the product's stock. $expiry is 'Y-m-d' or null.
+function addBatch($conn, $productId, $amount, $expiry)
+{
+    $stmt = mysqli_prepare($conn, 'INSERT INTO product_batches (product_id, quantity, expiry_date) VALUES (?, ?, ?)');
+    mysqli_stmt_bind_param($stmt, 'iis', $productId, $amount, $expiry);
+    mysqli_stmt_execute($stmt);
+
+    $stmt = mysqli_prepare($conn, 'UPDATE products SET stock = stock + ? WHERE product_id = ?');
+    mysqli_stmt_bind_param($stmt, 'ii', $amount, $productId);
+    mysqli_stmt_execute($stmt);
+
+    updateExpiry($conn, $productId);
+}
+
+// Takes an amount out of the batches, starting with the batch that expires first.
+// Used when a customer buys and when the vendor lowers the stock.
+// Only the batches change here: the caller changes products.stock.
+function takeFromBatches($conn, $productId, $amount)
+{
+    foreach (productBatches($conn, $productId) as $batch) {
+        if ($amount <= 0) {
+            break;
+        }
+
+        $take = min($amount, $batch['quantity']);
+        $stmt = mysqli_prepare($conn, 'UPDATE product_batches SET quantity = quantity - ? WHERE batch_id = ?');
+        mysqli_stmt_bind_param($stmt, 'ii', $take, $batch['batch_id']);
+        mysqli_stmt_execute($stmt);
+        $amount -= $take;
+    }
+
+    // Batches that are used up are not needed any more
+    $stmt = mysqli_prepare($conn, 'DELETE FROM product_batches WHERE product_id = ? AND quantity <= 0');
+    mysqli_stmt_bind_param($stmt, 'i', $productId);
+    mysqli_stmt_execute($stmt);
+
+    updateExpiry($conn, $productId);
+}
+
+// Stock comes back (an order was cancelled, or a shop said no). It goes into the batch that expires first,
+// because that is the batch it was taken from. If that batch is used up already, it becomes a batch with no date.
+// Only the batches change here: the caller changes products.stock.
+function returnToBatch($conn, $productId, $amount)
+{
+    $batches = productBatches($conn, $productId);
+
+    if ($batches) {
+        $stmt = mysqli_prepare($conn, 'UPDATE product_batches SET quantity = quantity + ? WHERE batch_id = ?');
+        mysqli_stmt_bind_param($stmt, 'ii', $amount, $batches[0]['batch_id']);
+    } else {
+        $stmt = mysqli_prepare($conn, 'INSERT INTO product_batches (product_id, quantity) VALUES (?, ?)');
+        mysqli_stmt_bind_param($stmt, 'ii', $productId, $amount);
+    }
+    mysqli_stmt_execute($stmt);
+
+    updateExpiry($conn, $productId);
+}
+
 // ---------- Orders ----------
 
 // Puts the stock back for the items of an order (or one shop's items in it)
@@ -521,11 +774,9 @@ function returnStock($conn, $orderId, $shopId = null)
 {
     // For products sold by weight the stock is in grams: 2 x 500 g gives back 1000.
     // One product can have many lines (250 g and 500 g), so add them up first.
-    $sql = 'UPDATE products p
-            JOIN (SELECT product_id, SUM(quantity * COALESCE(grams, 1)) AS amount
-                  FROM order_items WHERE order_id = ?' . ($shopId === null ? '' : ' AND shop_id = ?') . '
-                  GROUP BY product_id) i ON i.product_id = p.product_id
-            SET p.stock = p.stock + i.amount';
+    $sql = 'SELECT product_id, SUM(quantity * COALESCE(grams, 1)) AS amount FROM order_items
+            WHERE order_id = ? AND product_id IS NOT NULL' . ($shopId === null ? '' : ' AND shop_id = ?') . '
+            GROUP BY product_id';
 
     $stmt = mysqli_prepare($conn, $sql);
     if ($shopId === null) {
@@ -533,8 +784,17 @@ function returnStock($conn, $orderId, $shopId = null)
     } else {
         mysqli_stmt_bind_param($stmt, 'ii', $orderId, $shopId);
     }
-
     mysqli_stmt_execute($stmt);
+
+    foreach (mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC) as $line) {
+        $amount = (int) $line['amount'];
+
+        $stmt = mysqli_prepare($conn, 'UPDATE products SET stock = stock + ? WHERE product_id = ?');
+        mysqli_stmt_bind_param($stmt, 'ii', $amount, $line['product_id']);
+        mysqli_stmt_execute($stmt);
+
+        returnToBatch($conn, $line['product_id'], $amount);
+    }
 }
 
 // After a shop accepts, rejects or packs its part, work out the status of the whole order.

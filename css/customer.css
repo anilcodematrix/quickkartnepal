@@ -1467,3 +1467,187 @@ h2 .cat-icon {
         padding: 7px 14px;
     }
 }
+
+/* ---------- Maps (js/map.js) ---------- */
+
+.map {
+    position: relative;
+    z-index: 0;              /* keeps the map's own layers under the top bar */
+    height: 320px;
+    border: 1px solid #E5E7EB;
+    border-radius: 12px;
+    background: #EEF2EC;
+}
+
+.map.small {
+    height: 230px;
+}
+
+/* js/map.js adds this when the map library could not load (no internet) */
+.map.map-failed {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    color: #6B7280;
+    font-size: 14px;
+    text-align: center;
+}
+
+.map-picker {
+    margin-top: 6px;
+}
+
+.map-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.map-tools input {
+    flex: 1;
+    min-width: 170px;
+}
+
+.form .map-tools .btn {
+    margin-top: 0;
+    padding: 8px 12px;
+    font-size: 14px;
+}
+
+.map-message {
+    margin-top: 6px;
+}
+
+.map-message.error {
+    color: #9F1239;
+}
+
+/* Round pins with a letter: S shop, H home, R rider */
+.map-pin span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    box-sizing: border-box;
+    border: 3px solid #fff;
+    border-radius: 50%;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.pin-green span { background: #12803F; }
+.pin-red span { background: #DC143C; }
+.pin-blue span { background: #2563EB; }
+
+.map-key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    margin: 8px 0 0;
+    font-size: 13px;
+    color: #4B5563;
+}
+
+.map-key span::before {
+    content: "";
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 5px;
+    border-radius: 50%;
+    background: #12803F;
+}
+
+.map-key .key-home::before { background: #DC143C; }
+.map-key .key-rider::before { background: #2563EB; }
+
+.too-far {
+    color: #9F1239;
+    font-weight: 600;
+}
+
+/* ---------- Delivery spot and distances ---------- */
+
+.page-body.narrow {
+    max-width: 780px;
+}
+
+.deliver-to a {
+    margin-left: 6px;
+    color: #fff;
+    font-weight: 700;
+}
+
+.msg.spot-msg {
+    background: #FEF9C3;
+    color: #854D0E;
+}
+
+.deliver-spot {
+    margin: 14px 0 10px;
+    font-size: 14px;
+}
+
+.deliver-spot a {
+    margin-left: 6px;
+    color: #12803F;
+    font-weight: 700;
+}
+
+/* A shop that does not deliver to the customer's spot */
+.shop.far {
+    opacity: 0.6;
+}
+
+.shops-map {
+    margin-bottom: 4px;
+}
+
+.shops-map + .map-key {
+    margin-bottom: 16px;
+}
+
+.shop-head-info {
+    flex: 1;
+}
+
+.shop-head .note {
+    margin-top: 8px;
+    color: #BBF7D0;
+}
+
+.shop-head-map {
+    width: 320px;
+    flex-shrink: 0;
+    border: 0;
+}
+
+.order-map {
+    margin-top: 18px;
+}
+
+.order-map + .map-key {
+    margin-bottom: 16px;
+}
+
+.arriving {
+    margin: 18px 0 0;
+    font-size: 18px;
+    font-weight: 700;
+    color: #12803F;
+}
+
+@media (max-width: 900px) {
+    .shop-head {
+        flex-wrap: wrap;
+    }
+
+    .shop-head-map {
+        width: 100%;
+    }
+}

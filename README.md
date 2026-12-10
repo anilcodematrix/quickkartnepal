@@ -5,17 +5,17 @@ A grocery delivery website for local kirana shops in Nepal. Customers order from
 Right now the project has:
 
 - a home page, sign up / log in (also with Google) and forgot password
-- **customers**: search products and shops, browse by category, a cart with items from many shops, checkout with cash on delivery, order tracking with a 4 digit delivery code, cancel an order, "Buy again"
+- **customers**: put their home on a map, see only the shops that deliver there (with the real distance), search products and shops, browse by category, a cart with items from many shops, checkout with cash on delivery, order tracking on a map with a 4 digit delivery code, cancel an order, "Buy again"
 - **vegetables and fruits by weight**: the customer picks 250 g, 500 g or 1 kg and the price changes with the weight
-- **vendors**: set up a shop, add products with photos and stock (by piece or by weight), accept / reject / pack orders, open or close the shop, a sales chart for this week, low stock and near expiry alerts, sales & payouts, and a demand forecast
-- **riders**: take a job, collect from each shop, deliver with the customer's code, today's earnings
-- **admin**: sales and commission, all orders, all users, giving a shop with no owner to a vendor, and weekly payouts to shops
+- **vendors**: set up a shop and put it on the map, choose how far they deliver and their opening hours, add products with photos, barcodes and stock (by piece or by weight), an **Add stock** box for new deliveries (scan or type the barcode), stock batches with their own expiry dates, accept / reject / pack orders with a map of where each order goes, open or close the shop, a sales chart for this week, low stock and near expiry alerts, sales & payouts, and a demand forecast
+- **riders**: take a job, a map of the trip, directions in Google Maps, share their live location (only if they press Allow), collect from each shop, deliver with the customer's code, today's earnings
+- **admin**: sales and commission, all orders, all users, a map of all shops, giving a shop with no owner to a vendor, and weekly payouts to shops
 
 Khalti and eSewa are shown as "coming soon". More features will be added step by step.
 
 ## How an order works
 
-1. The customer adds items from one or more shops and places the order (cash on delivery).
+1. The customer adds items from one or more shops and places the order (cash on delivery). Every shop must be open and close enough to the customer's delivery spot.
 2. Each shop accepts its part and packs it. If a shop rejects, its items go back in stock and the customer is not charged for them.
 3. When every shop has packed, a rider collects everything and brings it to the customer.
 4. The customer tells the rider the 4 digit code shown on their order page, and the rider marks it delivered.
@@ -31,17 +31,59 @@ Settings (in `includes/helpers.php`): 10% commission for QuickKart, NPR 49 deliv
 - The stock of these products is saved in grams. A weight the shop does not have enough of is greyed out.
 - Low stock warning: 5 or fewer pieces, or 2 kg or less for products sold by weight.
 
+## Maps
+
+The maps use **OpenStreetMap** with the **Leaflet** library. Both are free and need no key or sign up, but the computer needs internet to load them.
+
+- **The shop**: on **My shop** the vendor drags a green **S** pin onto their shop, and chooses how far they deliver (1 to 10 km, 3 km at the start).
+  A shop that is not on the map yet is hidden from customers.
+- **The customer**: puts a red **H** pin on their home (on the **Change** link at the top of the dashboard, or at checkout).
+  They only see shops whose delivery distance reaches that spot. A shop that is too far cannot be added to the cart or ordered from.
+- **Finding a place**: the **Find** button searches places in Nepal (OpenStreetMap's free search, one search each click).
+  **Use my location** asks the browser for the GPS position. Browsers only allow this on `localhost` or on an `https://` site.
+- **Distances** are a straight line between two pins, worked out with the haversine formula (in `includes/helpers.php`, and in SQL for the shop lists).
+  The rough delivery time is 15 minutes + 6 minutes for each km.
+- **Order page**: the customer sees the shops, their home and the rider. The vendor sees their shop, the delivery spot and the rider.
+- **Rider**: the map shows the shops in the order to visit them (the farthest one from the customer first) and the customer.
+  **Directions in Google Maps** opens the whole trip in Google Maps for turn by turn directions.
+- **Admin**: the Shops page has a map of all shops.
+
+### Rider live location
+
+- The rider is asked first. Their location is only sent after they press **Allow**, and they can press **Stop sharing** at any time.
+- It is sent every 15 seconds, only while they have an order. Only the last spot is kept, on the order.
+- The customer and the shop only see it if it is less than 2 minutes old.
+- It is wiped when the order is delivered or cancelled.
+
+## Opening hours
+
+- On **My shop** the vendor sets when the shop opens and closes (7:00 am to 9:00 pm at the start). The closing time must be after the opening time.
+- Customers can only add to the cart and order while the shop is open. Outside the hours they see "Opens at 7:00 am".
+- **Close the shop** is still there for a day off. Then the shop is closed whatever the hours say.
+
+## Barcodes and stock batches
+
+- A product can have a **barcode** (the number under the bars on the packet). Two products in the same shop cannot have the same barcode.
+- New stock goes in with **Add stock** on the Products page: scan the barcode with a USB barcode scanner (it types the number and presses Enter), type it, or choose the product.
+  If the barcode is not known yet, the page offers to add it as a new product.
+- Each delivery is saved as a **batch** with how many came and its own expiry date. The same milk can have 10 packets that expire in 3 days and 24 that expire in 10 days.
+- When customers buy, the batch that expires first is sold first (FEFO: first expiry, first out).
+  The product's expiry date shown everywhere is the earliest date of the batches left.
+- If a shop rejects an order or the customer cancels, the stock goes back into the batch that expires first.
+- The vendor can change a batch's date or remove a batch (for example when it is thrown away).
+
 ## Vendor dashboard
 
 - **Dashboard**: today's sales and orders, the next payout, a chart of this week's sales next to last week's,
   new orders (with how long each one has been waiting), and **Needs attention**: products that are out of stock,
   low on stock, close to their expiry date or expired.
-- **Products**: each product can have a **reorder point** (warn me when stock falls to this) and an **expiry date**.
+- **Products**: each product can have a **reorder point** (warn me when stock falls to this), a barcode and stock batches with expiry dates.
   Without a reorder point the normal low stock rule is used. Products that expire within 7 days are shown in yellow, expired ones in red.
+  **Needs attention** links straight to the batches of a product that is close to expiry, and to the forecast and **Add stock** for a product that is low.
 - **Sales & payouts**: this month's sales, orders, average basket and how fast the shop accepts orders,
   sales in the last 6 months, the busiest days and hours, the top 5 products, and the weekly payout statement
   (it can be downloaded as a CSV file for Excel).
-- **Demand forecast**: choose a product, 7 / 14 / 30 days and how many days the supplier takes. The page shows:
+- **Demand forecast**: choose a product, 7 / 14 / 30 days and how many days the supplier takes (it starts at the number set on **My shop**). The page shows:
   - a chart of the daily sales of the last 28 days and the forecast for the next days
   - how much to order now, and the **reorder point**, with the formula
   - **Use as reorder point** saves it on the product. **Print purchase order** prints only the order (or saves it as a PDF).
@@ -76,7 +118,8 @@ Orders are cash on delivery, so the rider collects the money and QuickKart pays 
 
 - PHP
 - MySQL
-- HTML and CSS
+- HTML, CSS and a little JavaScript
+- Leaflet and OpenStreetMap for the maps
 
 ## How to run it
 
@@ -87,7 +130,9 @@ Orders are cash on delivery, so the rider collects the money and QuickKart pays 
 
 **Already have the database from an older copy?** Import `database/database.sql` again. It only adds the new tables and columns; your users, shops and products stay.
 
-**There are no shops at the start.** Sign up as a vendor, log in and make your shop on the **My shop** page. Then add your products on the **Products** page.
+**There are no shops at the start.** Sign up as a vendor, log in and make your shop on the **My shop** page. Put the pin on the map there, or customers will not see the shop. Then add your products on the **Products** page.
+
+**Maps need internet.** The maps come from OpenStreetMap, so a computer with no internet shows "The map could not load" instead of a map. Everything else still works, and spots that were saved before stay saved.
 
 ## Sign in with Google (setup)
 
@@ -145,9 +190,9 @@ If no email arrives, the reason is written at the end of `C:\xampp\apache\logs\e
 QuickKartNepal/
 ├── index.php      home page
 ├── account/       log in, sign up, log out, forgot password, Google sign in, my profile
-├── customer/      customer pages: dashboard, shop, cart, checkout, order
+├── customer/      customer pages: dashboard, delivery spot, shop, cart, checkout, order
 ├── vendor/        vendor pages: dashboard, orders, products, demand forecast, sales & payouts, my shop
-├── rider/         rider page
+├── rider/         rider page and live location
 ├── admin/         admin console
 ├── includes/      pieces of PHP that the pages use (database, helpers, top bar, cards ...)
 ├── config/        your secret Google and Gmail settings (not uploaded to GitHub)
@@ -191,36 +236,40 @@ QuickKartNepal/
 
 | File | What it does |
 |---|---|
-| `index.php` | Customer dashboard: search, categories, current order, buy again, fresh vegetables and fruits, nearby shops |
-| `shop.php` | One shop and all its products, with weight buttons and Add buttons |
-| `cart.php` | The cart, grouped by shop, with the bill and free delivery progress |
-| `checkout.php` | Delivery address, phone, payment, then places the order |
-| `order.php` | One order: timeline, delivery code, rider, items from each shop, cancel (the admin can open every order) |
+| `index.php` | Customer dashboard: delivery spot, search, categories, current order, buy again, fresh vegetables and fruits, a map and list of the shops that deliver to you |
+| `location.php` | Put your home on the map (your delivery spot) and its address |
+| `shop.php` | One shop and all its products, with its hours, distance, a small map, weight buttons and Add buttons |
+| `cart.php` | The cart, grouped by shop, with the bill and free delivery progress; stops checkout if a shop is closed or too far |
+| `checkout.php` | Delivery spot on the map, address, phone, payment, then places the order |
+| `order.php` | One order: timeline, map with the shops, home and rider, arriving time, delivery code, rider, items from each shop, cancel (the admin can open every order) |
 
 ### `vendor/`
 
 | File | What it does |
 |---|---|
 | `index.php` | Vendor dashboard: today's numbers, next payout, sales chart for this week, new orders, needs attention |
-| `orders.php` | Vendor orders in tabs, with accept, reject and packed |
-| `products.php` | Vendor products: table, add, edit, delete, stock, sold by piece or by weight, reorder point, expiry date |
+| `orders.php` | Vendor orders in tabs, with accept, reject and packed, and a map of the delivery spot and the rider |
+| `products.php` | Vendor products: table, add, edit, delete, barcode, sold by piece or by weight, reorder point, **Add stock** (scan a barcode) and stock batches with expiry dates |
 | `forecast.php` | Demand forecast: sales chart and forecast, reorder point, how much to order, print a purchase order |
 | `analytics.php` | Sales & payouts: month numbers, sales by month, busy hours, top products, weekly payouts (CSV download) |
-| `shop.php` | Set up the shop, change its details, open or close it |
+| `shop.php` | Set up the shop, change its details, put it on the map, delivery distance, opening hours, supplier days, open or close it |
 
 ### `rider/` and `admin/`
 
 | File | What it does |
 |---|---|
-| `rider/index.php` | Rider page (made for phones): earnings, current job, jobs near you, last deliveries |
-| `admin/index.php` | Admin console: overview, orders, users, shops, payouts |
+| `rider/index.php` | Rider page (made for phones): earnings, current job with a trip map and Google Maps directions, share location, jobs near you, last deliveries |
+| `rider/location.php` | Saves the rider's location on their order (the page calls it every 15 seconds while sharing) |
+| `admin/index.php` | Admin console: overview, orders, users, shops (with a map), payouts |
 
 ### `includes/` (used by the pages)
 
 | File | What it does |
 |---|---|
 | `db.php` | Database connection, `BASE_URL`, and Nepal time for PHP and MySQL |
-| `helpers.php` | Settings (commission, delivery fee, weights...) and small functions used on many pages: cart, money, stock, expiry, weeks, payouts, status labels, photo upload |
+| `helpers.php` | Settings (commission, delivery fee, weights, map start point...) and small functions used on many pages: cart, money, stock, batches, expiry, opening hours, distances, weeks, payouts, status labels, photo upload |
+| `map-picker.php` | The map to choose a spot: search box, Find, Use my location, and the hidden latitude / longitude boxes |
+| `map-scripts.php` | Loads the Leaflet map library and `js/map.js` (put at the end of a page that has a map) |
 | `charts.php` | Line chart, bar chart and busy hours grid, drawn as SVG (no chart library), each with "Show as table" |
 | `forecast.php` | The demand forecast maths: the 5 methods, testing them (MAE) and standard deviation |
 | `top-bar.php` | Top bar of the customer pages, with the cart button |
@@ -232,7 +281,7 @@ QuickKartNepal/
 | `weight-picker.php` | The 250 g / 500 g / 1 kg buttons and the price for vegetables and fruits |
 | `cart-buttons.php` | The Add button, or − 2 + when the product is already in the cart |
 | `cart-bar.php` | Green bar at the bottom: items, shops, total, View cart |
-| `shop-card.php` | One shop card with distance and a rough delivery time |
+| `shop-card.php` | One shop card with distance, a rough delivery time, open or closed, and "Too far" |
 | `auth-side.php` | Green left side of the login and sign up pages |
 | `basket-scene.php` | The 3D basket of groceries (home, login and sign up pages) |
 | `role-cards.php` | The Customer / Shop owner / Rider cards (both sign up pages) |
@@ -254,8 +303,10 @@ QuickKartNepal/
 | `js/scene.js` | Tilts the 3D basket when the mouse moves |
 | `js/weight.js` | Changes the price when the customer picks 250 g, 500 g or 1 kg |
 | `js/charts.js` | Shows the numbers in a small box when you hover over (or tap) a chart |
+| `js/map.js` | Draws the maps: choose a spot (click, drag the pin, search, my location) and show shops, home and rider |
+| `js/rider-location.js` | Allow / Stop sharing for the rider, and sends their location every 15 seconds |
 | `images/` | Logo, icons and grocery photos |
 | `images/groceries/` | Basket and real grocery photos (credits in `images/groceries/CREDITS.md`) |
 | `uploads/profile/` | Profile photos people upload (not uploaded to GitHub) |
 | `uploads/shops/`, `uploads/products/` | Shop and product photos vendors upload (not uploaded to GitHub) |
-| `database/database.sql` | Creates the database, the tables (users, shops, products, orders, order_shops, order_items, payouts) and the default admin account |
+| `database/database.sql` | Creates the database, the tables (users, shops, products, product_batches, orders, order_shops, order_items, payouts) and the default admin account |
