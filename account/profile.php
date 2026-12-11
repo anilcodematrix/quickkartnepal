@@ -194,8 +194,8 @@ if ($user['role'] === 'customer') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>My profile - QuickKart Nepal</title>
-    <link rel="stylesheet" href="<?= BASE_URL ?>css/home.css">
-    <link rel="stylesheet" href="<?= BASE_URL ?>css/customer.css">
+    <link rel="stylesheet" href="<?= asset('css/home.css') ?>">
+    <link rel="stylesheet" href="<?= asset('css/customer.css') ?>">
 </head>
 <body>
 
@@ -359,6 +359,6 @@ if ($user['role'] === 'customer') {
 
     <?php include __DIR__ . '/../includes/footer.php'; ?>
 
-    <script src="<?= BASE_URL ?>js/password.js"></script>
+    <script src="<?= asset('js/password.js') ?>"></script>
 </body>
 </html>

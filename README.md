@@ -8,8 +8,9 @@ Right now the project has:
 - **customers**: put their home on a map, see only the shops that deliver there (with the real distance), search products and shops, browse by category, a cart with items from many shops, checkout with cash on delivery, order tracking on a map with a 4 digit delivery code, cancel an order, "Buy again"
 - **vegetables and fruits by weight**: the customer picks 250 g, 500 g or 1 kg and the price changes with the weight
 - **vendors**: set up a shop and put it on the map, choose how far they deliver and their opening hours, add products with photos, barcodes and stock (by piece or by weight), an **Add stock** box for new deliveries (scan or type the barcode), stock batches with their own expiry dates, accept / reject / pack orders with a map of where each order goes, open or close the shop, a sales chart for this week, low stock and near expiry alerts, sales & payouts, and a demand forecast
-- **riders**: take a job, a map of the trip, directions in Google Maps, share their live location (only if they press Allow), collect from each shop, deliver with the customer's code, today's earnings
-- **admin**: sales and commission, all orders, all users, a map of all shops, giving a shop with no owner to a vendor, and weekly payouts to shops
+- **riders** (a phone page with Jobs, Earnings, History and Account at the bottom): become a rider in 4 steps (you, vehicle, documents, payouts) and get approved, go online or offline, get job offers with a 60 second timer, a map of the trip, directions in Google Maps, share their live location (only if they press Allow), call or chat with the customer, collect from each shop, confirm the delivery with the customer's code on a number pad, earnings by week or month with their rating, weekly cash statements and all past deliveries
+- **chat and reviews**: the customer and the rider can chat while the order is on its way; after delivery the customer gives stars to the rider and the shop
+- **admin**: sales and commission, all orders, all users, a map of all shops, giving a shop with no owner to a vendor, approving riders, giving a job to a rider by hand, settling the riders' cash, and weekly payouts to shops
 
 Khalti and eSewa are shown as "coming soon". More features will be added step by step.
 
@@ -17,10 +18,12 @@ Khalti and eSewa are shown as "coming soon". More features will be added step by
 
 1. The customer adds items from one or more shops and places the order (cash on delivery). Every shop must be open and close enough to the customer's delivery spot.
 2. Each shop accepts its part and packs it. If a shop rejects, its items go back in stock and the customer is not charged for them.
-3. When every shop has packed, a rider collects everything and brings it to the customer.
-4. The customer tells the rider the 4 digit code shown on their order page, and the rider marks it delivered.
+3. When every shop has accepted, the job is offered to the nearest online rider (see **Rider dashboard** below).
+4. The rider collects from each shop as soon as that shop has packed, then brings everything to the customer.
+5. The customer tells the rider the 4 digit code shown on their order page, and the rider marks it delivered.
 
 Settings (in `includes/helpers.php`): 10% commission for QuickKart, NPR 49 delivery, free delivery from NPR 1,000, the rider earns NPR 49 a delivery.
+Rider settings (in `includes/riders.php`): NPR 20 more for each extra shop in an order, 60 seconds to answer a job offer, up to 3 riders are asked.
 
 ## Vegetables and fruits by weight
 
@@ -54,6 +57,78 @@ The maps use **OpenStreetMap** with the **Leaflet** library. Both are free and n
 - It is sent every 15 seconds, only while they have an order. Only the last spot is kept, on the order.
 - The customer and the shop only see it if it is less than 2 minutes old.
 - It is wiped when the order is delivered or cancelled.
+- When a rider goes online, their phone's location is saved once (if they allow it), so jobs go to the nearest rider.
+  After a delivery the customer's spot is used instead. Going offline deletes it.
+
+## Rider dashboard
+
+The rider pages are made for a phone. The menu at the bottom has **Jobs**, **Earnings**, **History** and **Account**.
+
+### Becoming a rider
+
+1. Sign up as a rider and log in. The Jobs page says **Finish your rider profile**.
+2. **Account** has 4 steps. Each one is saved when the rider presses **Save and next**:
+   1. **You**: full name, mobile number and a photo of their face (customers see it).
+   2. **Vehicle**: motorbike, scooter or bicycle, the bike number and the driving licence number.
+   3. **Documents**: photos of the citizenship card, driving licence and bike blue book (a bicycle needs only the citizenship card).
+   4. **Payouts**: eSewa, Khalti or a bank account, for weeks when QuickKart owes the rider money,
+      and the promise to share their location only while they work. Then **Send to QuickKart**.
+3. The admin opens **Riders**, looks at the photo, details and documents and presses **Approve rider**, or **Reject** with a reason.
+   A rejected rider sees the reason, fixes it and sends again.
+4. Only approved riders can go online. The admin can also **Stop** a rider later.
+
+The document photos are kept in `uploads/riders/`, which the browser can't open. `rider/document.php` shows them
+only to the admin and to the rider who sent them.
+
+Riders who signed up before this page existed are approved automatically when `database.sql` is imported again.
+
+### Getting jobs
+
+- The rider presses **Offline** at the top of the Jobs page to go **Online**. Only online riders get offers.
+  While waiting, a map shows the rider and the shops that are open near them.
+- When every shop of an order has accepted it, the order is offered to the **nearest** online rider who is free.
+  The offer shows what the rider earns, how long the trip is, the cash to collect, the shops and the drop, with a 60 second ring.
+- **Decline**, or letting the 60 seconds run out, sends it to the next nearest rider.
+- After 3 riders said no, the admin sees it under **Waiting for a rider** on the Overview and presses **Give job**.
+  The admin can give any waiting order to a free, approved rider this way.
+- The Jobs page checks every 10 seconds (`rider/check.php`) and loads again by itself when something changes.
+- A rider whose page has been closed for 10 minutes goes offline by itself.
+
+### Doing a job
+
+- The map shows the shops in the order to visit them, then the customer. The page shows the next stop, the time and distance left,
+  and a button for directions in Google Maps.
+- The page asks **Share your location for this delivery?** with **Allow** or **Not now**. While sharing, a green bar says
+  **Sharing live location** with a **Stop** button.
+- The rider can **Call** or **Chat** with the customer from the drop stop (a red number shows new messages).
+- At each shop, after it has packed, the rider presses **I have collected it**. Collected shops are crossed out.
+  The vendor sees **Collected** on that order, and the customer sees **Collected by the rider**.
+- When every shop is collected the order is **On the way**. At the door the rider presses **I've arrived · Enter the code**,
+  takes the cash and types the customer's 4 digit code on the number pad (4 boxes, like a phone PIN).
+- After 5 wrong codes the rider has to wait 10 minutes. This is saved on the order, so logging in again does not help someone who is guessing.
+
+### Money
+
+- A rider earns NPR 49 for a delivery, and NPR 20 more for each extra shop in the same order (one rider collects from all of them).
+  The amount is saved on the order when the rider takes the job.
+- Customers pay the rider in cash. Once a week (Sunday to Saturday) the rider keeps what they earned and hands in the rest.
+- **Earnings** shows a chart of a week or a month, deliveries, batched jobs, trip km, average job time, offers accepted and cash collected,
+  and the weekly cash statements (**This week**, **Waiting** or **Settled**).
+- The admin settles each finished week on the **Riders** tab with **Settled**.
+- **History** lists every delivery by month. Tap one to see its shops, items, cash and time.
+
+### Chat
+
+- When a rider has the order, the customer (on the order page) and the rider (on the Jobs page) get a **Chat** button.
+- New messages show up by themselves every 4 seconds. There are ready-made messages, like "I am at the shop now", to send with one tap.
+- Only the customer and the rider of that order can write, and only until it is delivered. The admin can read the chat.
+
+### Reviews
+
+- After delivery the order page asks the customer to **Rate your order**: stars for the rider and for the shop,
+  chips like "On time" or "Well packed", and a comment. One review per order.
+- The rider sees their rating on **Earnings** and **Account**; the customer sees it on the rider card; the admin sees it on **Riders**.
+- The vendor sees the shop's rating on **Sales & payouts**, and customers see it on the shop page.
 
 ## Opening hours
 
@@ -129,6 +204,7 @@ Orders are cash on delivery, so the rider collects the money and QuickKart pays 
 4. Open http://localhost/QuickKartNepal/ in your browser.
 
 **Already have the database from an older copy?** Import `database/database.sql` again. It only adds the new tables and columns; your users, shops and products stay.
+Riders you already have are approved, so they can go online straight away.
 
 **There are no shops at the start.** Sign up as a vendor, log in and make your shop on the **My shop** page. Put the pin on the map there, or customers will not see the shop. Then add your products on the **Products** page.
 
@@ -192,7 +268,7 @@ QuickKartNepal/
 ├── account/       log in, sign up, log out, forgot password, Google sign in, my profile
 ├── customer/      customer pages: dashboard, delivery spot, shop, cart, checkout, order
 ├── vendor/        vendor pages: dashboard, orders, products, demand forecast, sales & payouts, my shop
-├── rider/         rider page and live location
+├── rider/         rider pages: jobs, deliver, earnings, history, account
 ├── admin/         admin console
 ├── includes/      pieces of PHP that the pages use (database, helpers, top bar, cards ...)
 ├── config/        your secret Google and Gmail settings (not uploaded to GitHub)
@@ -206,9 +282,12 @@ QuickKartNepal/
 - Each kind of user has its own folder, and the main page of a folder is `index.php`
   (for example http://localhost/QuickKartNepal/vendor/ opens the vendor dashboard).
 - Links to a page in the **same folder** are written plainly, like `href="cart.php"`.
-- Links to **another folder**, and to CSS, JS and photos, start with `BASE_URL`, like
+- Links to **another folder**, and to photos, start with `BASE_URL`, like
   `href="<?= BASE_URL ?>account/profile.php"`. `BASE_URL` is set in `includes/db.php`
   (`/QuickKartNepal/`). If you rename the project folder, change it there.
+- CSS and JS files are linked with `asset()`, like `href="<?= asset('css/panel.css') ?>"`. It adds the time the
+  file last changed (`panel.css?v=1797000361`), so after a change the browser downloads the new file
+  instead of using an old saved copy (no Ctrl+F5 needed).
 - The `includes`, `config` and `database` folders have a `.htaccess` file, so nobody can open those files straight from the browser.
 
 ### Home page
@@ -231,6 +310,7 @@ QuickKartNepal/
 | `google-login.php` | Sends you to Google to sign in |
 | `google-callback.php` | Google sends you back here; logs you in, or sends new people to `google-signup.php` |
 | `google-signup.php` | New Google users choose their account type and fill in their name and mobile number |
+| `chat.php` | Chat between the customer and the rider of an order (the admin can read it) |
 
 ### `customer/`
 
@@ -258,9 +338,15 @@ QuickKartNepal/
 
 | File | What it does |
 |---|---|
-| `rider/index.php` | Rider page (made for phones): earnings, current job with a trip map and Google Maps directions, share location, jobs near you, last deliveries |
+| `rider/index.php` | Rider Jobs page (made for phones): online / offline, today's earnings, a job offer with a 60 second timer, the current job with a trip map, directions, share location and collecting from each shop |
+| `rider/deliver.php` | Confirm the delivery: the customer, the cash to collect and the 4 digit code |
+| `rider/earnings.php` | Earnings by week or month with a chart, and the weekly cash statements |
+| `rider/history.php` | Every delivery, one month at a time |
+| `rider/account.php` | Becoming a rider in 4 steps (you, vehicle, documents, payouts), sent to the admin to be approved; afterwards the rider's details |
+| `rider/document.php` | Shows a rider's document photo, only to the admin and that rider |
+| `rider/check.php` | The Jobs page asks it every 10 seconds if anything changed; it also hands out job offers |
 | `rider/location.php` | Saves the rider's location on their order (the page calls it every 15 seconds while sharing) |
-| `admin/index.php` | Admin console: overview, orders, users, shops (with a map), payouts |
+| `admin/index.php` | Admin console: overview (with Give job for waiting orders), orders, users, shops (with a map), riders (approve, stop, ratings, settle cash), payouts |
 
 ### `includes/` (used by the pages)
 
@@ -270,6 +356,7 @@ QuickKartNepal/
 | `helpers.php` | Settings (commission, delivery fee, weights, map start point...) and small functions used on many pages: cart, money, stock, batches, expiry, opening hours, distances, weeks, payouts, status labels, photo upload |
 | `map-picker.php` | The map to choose a spot: search box, Find, Use my location, and the hidden latitude / longitude boxes |
 | `map-scripts.php` | Loads the Leaflet map library and `js/map.js` (put at the end of a page that has a map) |
+| `riders.php` | Rider settings and functions: what a rider earns, the trip order, job offers to the nearest rider, giving a job, weekly cash, the bottom menu |
 | `charts.php` | Line chart, bar chart and busy hours grid, drawn as SVG (no chart library), each with "Show as table" |
 | `forecast.php` | The demand forecast maths: the 5 methods, testing them (MAE) and standard deviation |
 | `top-bar.php` | Top bar of the customer pages, with the cart button |
@@ -304,9 +391,13 @@ QuickKartNepal/
 | `js/weight.js` | Changes the price when the customer picks 250 g, 500 g or 1 kg |
 | `js/charts.js` | Shows the numbers in a small box when you hover over (or tap) a chart |
 | `js/map.js` | Draws the maps: choose a spot (click, drag the pin, search, my location) and show shops, home and rider |
-| `js/rider-location.js` | Allow / Stop sharing for the rider, and sends their location every 15 seconds |
+| `js/rider-location.js` | Allow / Not now / Stop sharing for the rider, and sends their location every 15 seconds |
+| `js/chat.js` | Chat page: new messages every 4 seconds, sending without loading the page, quick replies |
+| `js/code-pad.js` | The 4 boxes and number pad for the delivery code |
+| `js/rider-jobs.js` | Rider Jobs page: checks for changes every 10 seconds, the 60 second ring on an offer, and the phone's location when going online |
 | `images/` | Logo, icons and grocery photos |
 | `images/groceries/` | Basket and real grocery photos (credits in `images/groceries/CREDITS.md`) |
 | `uploads/profile/` | Profile photos people upload (not uploaded to GitHub) |
 | `uploads/shops/`, `uploads/products/` | Shop and product photos vendors upload (not uploaded to GitHub) |
-| `database/database.sql` | Creates the database, the tables (users, shops, products, product_batches, orders, order_shops, order_items, payouts) and the default admin account |
+| `uploads/riders/` | Riders' document photos (not uploaded to GitHub). Its `.htaccess` stops the browser opening them |
+| `database/database.sql` | Creates the database, the tables (users, shops, products, product_batches, orders, order_shops, order_items, payouts, riders, job_offers, rider_payouts, messages, reviews) and the default admin account |

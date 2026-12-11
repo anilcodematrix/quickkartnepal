@@ -71,6 +71,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         // Log them in
         $userId = mysqli_insert_id($conn);
+
+        // A rider also gets a row for their vehicle and documents (they send them on their Account page)
+        if ($role === 'rider') {
+            $stmt = mysqli_prepare($conn, 'INSERT IGNORE INTO riders (user_id) VALUES (?)');
+            mysqli_stmt_bind_param($stmt, 'i', $userId);
+            mysqli_stmt_execute($stmt);
+        }
         unset($_SESSION['google_signup']);
         session_regenerate_id(true);
         $_SESSION['user_id'] = $userId;
@@ -88,8 +95,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Finish signing up - QuickKart Nepal</title>
-    <link rel="stylesheet" href="<?= BASE_URL ?>css/auth.css">
-    <link rel="stylesheet" href="<?= BASE_URL ?>css/scene.css">
+    <link rel="stylesheet" href="<?= asset('css/auth.css') ?>">
+    <link rel="stylesheet" href="<?= asset('css/scene.css') ?>">
 </head>
 <body>
     <div class="auth-page">
@@ -131,6 +138,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </div>
         </main>
     </div>
-    <script src="<?= BASE_URL ?>js/scene.js"></script>
+    <script src="<?= asset('js/scene.js') ?>"></script>
 </body>
 </html>

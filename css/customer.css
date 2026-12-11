@@ -1651,3 +1651,161 @@ h2 .cat-icon {
         width: 100%;
     }
 }
+
+/* ---------- Ratings, Call / Chat buttons and reviews (customer order page, rider pages, chat) ---------- */
+
+.rider-rating {
+    color: #B45309;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+/* ---------- Call / Chat buttons ---------- */
+
+.contact-buttons {
+    display: flex;
+    gap: 8px;
+    margin-top: 6px;
+}
+
+.contact-buttons .btn {
+    padding: 7px 14px;
+    font-size: 14px;
+}
+
+.stops li .contact-buttons a {
+    margin-left: 0;
+}
+
+.chat-count {
+    display: inline-block;
+    min-width: 20px;
+    margin-left: 4px;
+    padding: 0 6px;
+    border-radius: 10px;
+    background: #DC143C;
+    color: #fff;
+    font-size: 12px;
+    text-align: center;
+}
+
+/* ---------- Reviews (customer/order.php) ---------- */
+
+.review-box h2 {
+    margin-bottom: 10px;
+}
+
+.star-pick {
+    display: flex;
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    gap: 4px;
+    margin: 0 0 12px;
+    padding: 0;
+    border: 0;
+}
+
+.star-pick legend {
+    width: 100%;
+    margin-bottom: 4px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.star-pick input {
+    position: absolute;
+    opacity: 0;
+}
+
+.star-pick label {
+    color: #D1D5DB;
+    font-size: 32px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+/* Stars are written 5 to 1 and shown backwards, so "the checked one and the ones after it" are the stars up to it */
+.star-pick input:checked ~ label,
+.star-pick label:hover,
+.star-pick label:hover ~ label {
+    color: #F59E0B;
+}
+
+.star-pick input:focus-visible + label {
+    outline: 2px solid #12803F;
+    border-radius: 4px;
+}
+
+.review-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+}
+
+.review-tags input {
+    position: absolute;
+    opacity: 0;
+}
+
+.tag-chip {
+    padding: 6px 12px;
+    border: 1px solid #D1D5DB;
+    border-radius: 16px;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.review-tags input:checked + .tag-chip,
+.tag-chip.on {
+    border-color: #12803F;
+    background: #F0FDF4;
+    color: #073B1F;
+    font-weight: 600;
+}
+
+.review-form textarea {
+    width: 100%;
+    margin-bottom: 12px;
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 15px;
+}
+
+.stars-text {
+    color: #F59E0B;
+    font-size: 18px;
+    letter-spacing: 2px;
+}
+
+.review-comment {
+    margin: 0;
+    color: #4B5563;
+    font-style: italic;
+}
+
+/* The rider card on the order page: the name takes the room, the buttons stay their own size */
+.rider-card {
+    flex-wrap: wrap;
+}
+
+/* Call and Chat go on their own row under the rider's name */
+.rider-card .contact-buttons {
+    flex: 1 1 100%;
+    margin-top: 0;
+}
+
+.contact-buttons .btn {
+    white-space: nowrap;
+}
+
+/* .rider-card span is a block (name lines); the red count stays next to "Chat" */
+.rider-card .chat-count {
+    display: inline-block;
+}
+
+.rider-card .rider-rating {
+    display: block;
+}

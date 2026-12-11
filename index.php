@@ -22,8 +22,8 @@ $shopCount = mysqli_fetch_row(mysqli_query($conn, 'SELECT COUNT(*) FROM shops WH
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>QuickKart Nepal</title>
-    <link rel="stylesheet" href="<?= BASE_URL ?>css/home.css">
-    <link rel="stylesheet" href="<?= BASE_URL ?>css/scene.css">
+    <link rel="stylesheet" href="<?= asset('css/home.css') ?>">
+    <link rel="stylesheet" href="<?= asset('css/scene.css') ?>">
 </head>
 <body class="home">
 
@@ -203,7 +203,7 @@ $shopCount = mysqli_fetch_row(mysqli_query($conn, 'SELECT COUNT(*) FROM shops WH
         </div>
     </footer>
 
-    <script src="<?= BASE_URL ?>js/password.js"></script>
-    <script src="<?= BASE_URL ?>js/scene.js"></script>
+    <script src="<?= asset('js/password.js') ?>"></script>
+    <script src="<?= asset('js/scene.js') ?>"></script>
 </body>
 </html>

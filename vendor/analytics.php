@@ -103,9 +103,9 @@ $menu = vendorMenu($conn, $shop);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Sales &amp; payouts - QuickKart Nepal</title>
-    <link rel="stylesheet" href="<?= BASE_URL ?>css/home.css">
-    <link rel="stylesheet" href="<?= BASE_URL ?>css/customer.css">
-    <link rel="stylesheet" href="<?= BASE_URL ?>css/panel.css">
+    <link rel="stylesheet" href="<?= asset('css/home.css') ?>">
+    <link rel="stylesheet" href="<?= asset('css/customer.css') ?>">
+    <link rel="stylesheet" href="<?= asset('css/panel.css') ?>">
 </head>
 <body class="panel-page">
 <div class="panel-layout">
@@ -120,7 +120,7 @@ $menu = vendorMenu($conn, $shop);
             </div>
         </header>
 
-        <div class="stat-grid">
+        <div class="stat-grid five">
             <div class="stat">
                 <span>Sales this month</span>
                 <strong><?= money($month['sales']) ?></strong>
@@ -132,6 +132,12 @@ $menu = vendorMenu($conn, $shop);
             <div class="stat">
                 <span>Average basket</span>
                 <strong><?= money($averageBasket) ?></strong>
+            </div>
+            <?php $shopStars = shopRating($conn, $shop['shop_id']); ?>
+            <div class="stat">
+                <span>Shop rating</span>
+                <strong><?= $shopStars[0] === null ? '—' : '★ ' . number_format($shopStars[0], 1) ?></strong>
+                <small><?= $shopStars[1] ? 'From ' . $shopStars[1] . ($shopStars[1] == 1 ? ' review' : ' reviews') : 'No reviews yet' ?></small>
             </div>
             <div class="stat">
                 <span>Average accept time</span>
@@ -226,6 +232,6 @@ $menu = vendorMenu($conn, $shop);
     </main>
 
 </div>
-<script src="<?= BASE_URL ?>js/charts.js"></script>
+<script src="<?= asset('js/charts.js') ?>"></script>
 </body>
 </html>

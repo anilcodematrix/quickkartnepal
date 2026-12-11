@@ -845,3 +845,49 @@ function updateOrderStatus($conn, $orderId)
     mysqli_stmt_bind_param($stmt, 'siiii', $status, $subtotal, $fee, $total, $orderId);
     mysqli_stmt_execute($stmt);
 }
+
+// ---------- Chat and reviews ----------
+
+// How many chat messages on an order this person has not seen yet (written by the other person)
+function unreadMessages($conn, $orderId, $userId)
+{
+    $stmt = mysqli_prepare($conn, 'SELECT COUNT(*) FROM messages WHERE order_id = ? AND user_id != ? AND read_at IS NULL');
+    mysqli_stmt_bind_param($stmt, 'ii', $orderId, $userId);
+    mysqli_stmt_execute($stmt);
+
+    return (int) mysqli_fetch_row(mysqli_stmt_get_result($stmt))[0];
+}
+
+// The chips a customer can pick when they rate an order
+const REVIEW_TAGS = ['On time', 'Friendly rider', 'Well packed', 'Fresh items', 'Good prices'];
+
+// A rider's stars from customers: [average, how many reviews]. The average is null with no reviews.
+function riderRating($conn, $riderId)
+{
+    $stmt = mysqli_prepare($conn, 'SELECT AVG(rv.rider_stars), COUNT(*) FROM reviews rv JOIN orders o ON o.order_id = rv.order_id WHERE o.rider_id = ?');
+    mysqli_stmt_bind_param($stmt, 'i', $riderId);
+    mysqli_stmt_execute($stmt);
+    [$average, $count] = mysqli_fetch_row(mysqli_stmt_get_result($stmt));
+
+    return [$average === null ? null : round($average, 1), (int) $count];
+}
+
+// A shop's stars from customers (orders it was part of and did not reject): [average, how many]
+function shopRating($conn, $shopId)
+{
+    $stmt = mysqli_prepare($conn, "SELECT AVG(rv.shop_stars), COUNT(*) FROM reviews rv
+                                   JOIN order_shops os ON os.order_id = rv.order_id AND os.status != 'rejected'
+                                   WHERE os.shop_id = ?");
+    mysqli_stmt_bind_param($stmt, 'i', $shopId);
+    mysqli_stmt_execute($stmt);
+    [$average, $count] = mysqli_fetch_row(mysqli_stmt_get_result($stmt));
+
+    return [$average === null ? null : round($average, 1), (int) $count];
+}
+
+// "★ 4.8 (12)", or "No ratings yet"
+function ratingText($rating)
+{
+    [$average, $count] = $rating;
+    return $average === null ? 'No ratings yet' : '★ ' . number_format($average, 1) . ' (' . $count . ')';
+}

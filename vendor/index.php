@@ -100,9 +100,9 @@ $firstName = explode(' ', $user['name'])[0];
     <!-- Load the page again every minute, to show new orders -->
     <meta http-equiv="refresh" content="60">
     <title>Dashboard - QuickKart Nepal</title>
-    <link rel="stylesheet" href="<?= BASE_URL ?>css/home.css">
-    <link rel="stylesheet" href="<?= BASE_URL ?>css/customer.css">
-    <link rel="stylesheet" href="<?= BASE_URL ?>css/panel.css">
+    <link rel="stylesheet" href="<?= asset('css/home.css') ?>">
+    <link rel="stylesheet" href="<?= asset('css/customer.css') ?>">
+    <link rel="stylesheet" href="<?= asset('css/panel.css') ?>">
 </head>
 <body class="panel-page">
 <div class="panel-layout">
@@ -240,6 +240,6 @@ $firstName = explode(' ', $user['name'])[0];
     </main>
 
 </div>
-<script src="<?= BASE_URL ?>js/charts.js"></script>
+<script src="<?= asset('js/charts.js') ?>"></script>
 </body>
 </html>

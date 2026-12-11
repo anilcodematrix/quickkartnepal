@@ -1,9 +1,14 @@
 <?php
-// Admin console, in tabs: Overview, Orders, Users, Shops and Payouts.
+// Admin console, in tabs: Overview, Orders, Users, Shops, Riders and Payouts.
 require __DIR__ . '/../includes/db.php';
 require __DIR__ . '/../includes/helpers.php';
+require __DIR__ . '/../includes/riders.php';
+require_once __DIR__ . '/../includes/avatar.php';
 
 $user = requireRole($conn, 'admin');
+
+// Keep job offers moving (an offer that ran out goes to the next rider)
+sendOffers($conn);
 
 // Payouts: every week (Sunday to Saturday) QuickKart pays each shop for its delivered orders, minus commission.
 // Only finished weeks can be paid, so no new order can still come into a paid week.
@@ -72,7 +77,101 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'owner
     exit;
 }
 
-$tabs = ['overview' => 'Overview', 'orders' => 'Orders', 'users' => 'Users', 'shops' => 'Shops', 'payouts' => 'Payouts'];
+// ---------- Approve or stop a rider ----------
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'rider_status') {
+    $riderId = (int) ($_POST['user_id'] ?? 0);
+    $decision = $_POST['decision'] ?? '';
+    $note = trim($_POST['note'] ?? '');
+
+    if (!tokenOk()) {
+        flash('Please try again.', 'error');
+    } elseif ($decision === 'approve') {
+        $stmt = mysqli_prepare($conn, "UPDATE riders SET status = 'approved', approved_at = NOW(), admin_note = NULL WHERE user_id = ? AND status = 'waiting'");
+        mysqli_stmt_bind_param($stmt, 'i', $riderId);
+        mysqli_stmt_execute($stmt);
+        flash(mysqli_stmt_affected_rows($stmt) === 1 ? 'The rider is approved. They can go online now.' : 'That rider has changed. Please look again.',
+              mysqli_stmt_affected_rows($stmt) === 1 ? 'success' : 'error');
+    } elseif ($decision === 'reject') {
+        if ($note === '' || mb_strlen($note) > 255) {
+            flash('Please write why (up to 255 letters), so the rider knows what to fix.', 'error');
+        } else {
+            // A stopped rider goes offline. A job they already have stays with them so the customer still gets it.
+            $stmt = mysqli_prepare($conn, "UPDATE riders SET status = 'rejected', admin_note = ?, is_online = 0, latitude = NULL, longitude = NULL
+                                           WHERE user_id = ? AND status IN ('waiting', 'approved')");
+            mysqli_stmt_bind_param($stmt, 'si', $note, $riderId);
+            mysqli_stmt_execute($stmt);
+            flash('Done. The rider sees your note and can send their documents again.');
+        }
+    }
+
+    header('Location: index.php?tab=riders');
+    exit;
+}
+
+// ---------- Give a waiting order to a rider by hand ----------
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'assign') {
+    $orderId = (int) ($_POST['order_id'] ?? 0);
+    $riderId = (int) ($_POST['user_id'] ?? 0);
+
+    // The rider must be approved and not on another delivery
+    $stmt = mysqli_prepare($conn, "SELECT u.name FROM riders r JOIN users u ON u.user_id = r.user_id
+                                   WHERE r.user_id = ? AND r.status = 'approved'
+                                     AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.rider_id = r.user_id AND o." . ACTIVE_JOB_SQL . ")");
+    mysqli_stmt_bind_param($stmt, 'i', $riderId);
+    mysqli_stmt_execute($stmt);
+    $rider = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
+
+    if (!tokenOk()) {
+        flash('Please try again.', 'error');
+    } elseif (!$rider) {
+        flash('Please choose an approved rider who is not on another delivery.', 'error');
+    } elseif (giveJob($conn, $orderId, $riderId)) {
+        sendOffers($conn);   // an offer that was waiting for this order is closed
+        flash('Order #' . $orderId . ' is now ' . $rider['name'] . "'s job. It shows on their Jobs page.");
+    } else {
+        flash('That order does not need a rider any more.', 'error');
+    }
+
+    header('Location: index.php');
+    exit;
+}
+
+// ---------- Settle a rider's week ----------
+// Riders keep their earnings from the cash they collect and hand in the rest once a week.
+$riderWeekFrom = "FROM orders o
+                  JOIN users u ON u.user_id = o.rider_id
+                  LEFT JOIN riders rd ON rd.user_id = o.rider_id
+                  LEFT JOIN rider_payouts rp ON rp.user_id = o.rider_id AND rp.week_start = $week
+                  WHERE o.status = 'delivered' AND rp.rider_payout_id IS NULL AND $week < ?";
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'settle') {
+    $riderId = (int) ($_POST['user_id'] ?? 0);
+    $weekStart = $_POST['week_start'] ?? '';
+    $validWeek = preg_match('/^\d{4}-\d{2}-\d{2}$/', $weekStart) && weekStart($weekStart) === $weekStart;
+
+    // Work out the numbers again here, so the page can't send wrong ones
+    $stmt = mysqli_prepare($conn, "SELECT COUNT(*) AS deliveries, COALESCE(SUM(o.rider_earning), 0) AS earnings, COALESCE(SUM(o.total), 0) AS cash
+                                   $riderWeekFrom AND o.rider_id = ? AND $week = ?");
+    mysqli_stmt_bind_param($stmt, 'sis', $thisWeek, $riderId, $weekStart);
+    mysqli_stmt_execute($stmt);
+    $sums = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
+
+    if (!tokenOk()) {
+        flash('Please try again.', 'error');
+    } elseif (!$validWeek || $sums['deliveries'] == 0) {
+        flash('There is nothing to settle for that week. It may be settled already.', 'error');
+    } else {
+        $stmt = mysqli_prepare($conn, 'INSERT IGNORE INTO rider_payouts (user_id, week_start, deliveries, earnings, cash) VALUES (?, ?, ?, ?, ?)');
+        mysqli_stmt_bind_param($stmt, 'isiii', $riderId, $weekStart, $sums['deliveries'], $sums['earnings'], $sums['cash']);
+        mysqli_stmt_execute($stmt);
+        flash('Settled ' . weekLabel($weekStart) . ': ' . handInText($sums['cash'], $sums['earnings']) . '.');
+    }
+
+    header('Location: index.php?tab=riders');
+    exit;
+}
+
+$tabs = ['overview' => 'Overview', 'orders' => 'Orders', 'users' => 'Users', 'shops' => 'Shops', 'riders' => 'Riders', 'payouts' => 'Payouts'];
 $tab = isset($tabs[$_GET['tab'] ?? '']) ? $_GET['tab'] : 'overview';
 
 // Weeks that are finished but not paid yet, one row per shop and week (oldest first)
@@ -89,11 +188,24 @@ $unpaidWeeks = mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
 $waitingForRider = mysqli_fetch_row(mysqli_query($conn, "SELECT COUNT(*) FROM orders WHERE rider_id IS NULL AND status IN ('preparing', 'ready')"))[0];
 $shopsWithoutOwner = mysqli_fetch_row(mysqli_query($conn, 'SELECT COUNT(*) FROM shops WHERE user_id IS NULL'))[0];
 
+// Riders' finished weeks that are not settled yet, one row per rider and week (oldest first)
+$stmt = mysqli_prepare($conn, "SELECT o.rider_id AS user_id, u.name, $week AS week_start, COUNT(*) AS deliveries,
+                                      SUM(o.rider_earning) AS earnings, SUM(o.total) AS cash,
+                                      MAX(rd.payout_method) AS payout_method, MAX(rd.payout_account) AS payout_account, MAX(rd.payout_name) AS payout_name
+                               $riderWeekFrom
+                               GROUP BY o.rider_id, u.name, $week
+                               ORDER BY week_start, u.name");
+mysqli_stmt_bind_param($stmt, 's', $thisWeek);
+mysqli_stmt_execute($stmt);
+$unsettledWeeks = mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
+$ridersWaiting = mysqli_fetch_row(mysqli_query($conn, "SELECT COUNT(*) FROM riders WHERE status = 'waiting'"))[0];
+
 $menu = [
     ['admin/index.php?tab=overview', 'Overview', 0],
     ['admin/index.php?tab=orders', 'Orders', $waitingForRider],
     ['admin/index.php?tab=users', 'Users', 0],
     ['admin/index.php?tab=shops', 'Shops', $shopsWithoutOwner],
+    ['admin/index.php?tab=riders', 'Riders', $ridersWaiting + count($unsettledWeeks)],
     ['admin/index.php?tab=payouts', 'Payouts', count($unpaidWeeks)],
 ];
 $page = 'admin/index.php?tab=' . $tab;
@@ -114,9 +226,24 @@ if ($tab === 'overview') {
         (SELECT COUNT(*) FROM users WHERE role = 'customer') AS customers,
         (SELECT COUNT(*) FROM users WHERE role = 'vendor') AS vendors,
         (SELECT COUNT(*) FROM users WHERE role = 'rider') AS riders,
+        (SELECT COUNT(*) FROM riders WHERE is_online = 1 AND status = 'approved') AS riders_online,
         (SELECT COUNT(*) FROM shops) AS shop_count"));
 
     $noRider = mysqli_fetch_all(mysqli_query($conn, "$orderSql WHERE o.rider_id IS NULL AND o.status IN ('preparing', 'ready') ORDER BY o.order_id"), MYSQLI_ASSOC);
+
+    // Who each waiting order has been offered to
+    $offerInfo = [];
+    $rows = mysqli_query($conn, "SELECT jo.order_id, COUNT(*) AS tries, MAX(IF(jo.status = 'waiting', u.name, NULL)) AS asking
+                                 FROM job_offers jo JOIN users u ON u.user_id = jo.user_id GROUP BY jo.order_id");
+    foreach (mysqli_fetch_all($rows, MYSQLI_ASSOC) as $row) {
+        $offerInfo[$row['order_id']] = $row;
+    }
+
+    // Riders the admin can give a job to: approved and not on a delivery (online ones first)
+    $freeRiders = mysqli_fetch_all(mysqli_query($conn, "SELECT u.user_id, u.name, r.is_online FROM riders r JOIN users u ON u.user_id = r.user_id
+                                                        WHERE r.status = 'approved'
+                                                          AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.rider_id = r.user_id AND o." . ACTIVE_JOB_SQL . ")
+                                                        ORDER BY r.is_online DESC, u.name"), MYSQLI_ASSOC);
     $latest = mysqli_fetch_all(mysqli_query($conn, "$orderSql ORDER BY o.order_id DESC LIMIT 8"), MYSQLI_ASSOC);
 }
 
@@ -164,6 +291,29 @@ if ($tab === 'shops') {
                                                          ORDER BY name"), MYSQLI_ASSOC);
 }
 
+// ---------- Riders ----------
+if ($tab === 'riders') {
+    // Every rider has a row in riders (accounts from before get one here, not approved)
+    mysqli_query($conn, "INSERT IGNORE INTO riders (user_id) SELECT user_id FROM users WHERE role = 'rider'");
+
+    $stmt = mysqli_prepare($conn, "SELECT u.user_id, u.name, u.email, u.phone, u.photo, u.created_at, r.*,
+                                          (SELECT o.order_id FROM orders o WHERE o.rider_id = u.user_id AND o." . ACTIVE_JOB_SQL . " LIMIT 1) AS job_id,
+                                          (SELECT COUNT(*) FROM orders o WHERE o.rider_id = u.user_id AND o.status = 'delivered'
+                                             AND " . weekStartSql('o.delivered_at') . " = ?) AS week_trips,
+                                          (SELECT AVG(rv.rider_stars) FROM reviews rv JOIN orders o ON o.order_id = rv.order_id WHERE o.rider_id = u.user_id) AS stars,
+                                          (SELECT COUNT(*) FROM reviews rv JOIN orders o ON o.order_id = rv.order_id WHERE o.rider_id = u.user_id) AS reviews
+                                   FROM users u JOIN riders r ON r.user_id = u.user_id
+                                   WHERE u.role = 'rider'
+                                   ORDER BY r.status = 'waiting' DESC, r.is_online DESC, u.name");
+    mysqli_stmt_bind_param($stmt, 's', $thisWeek);
+    mysqli_stmt_execute($stmt);
+    $riders = mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
+    $toApprove = array_filter($riders, fn($r) => $r['status'] === 'waiting');
+
+    $settled = mysqli_fetch_all(mysqli_query($conn, 'SELECT rp.*, u.name FROM rider_payouts rp JOIN users u ON u.user_id = rp.user_id
+                                                     ORDER BY rp.settled_at DESC LIMIT 20'), MYSQLI_ASSOC);
+}
+
 // ---------- Payouts ----------
 if ($tab === 'payouts') {
     $toPay = array_sum(array_column($unpaidWeeks, 'net'));
@@ -177,9 +327,9 @@ if ($tab === 'payouts') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= $tabs[$tab] ?> - Admin - QuickKart Nepal</title>
-    <link rel="stylesheet" href="<?= BASE_URL ?>css/home.css">
-    <link rel="stylesheet" href="<?= BASE_URL ?>css/customer.css">
-    <link rel="stylesheet" href="<?= BASE_URL ?>css/panel.css">
+    <link rel="stylesheet" href="<?= asset('css/home.css') ?>">
+    <link rel="stylesheet" href="<?= asset('css/customer.css') ?>">
+    <link rel="stylesheet" href="<?= asset('css/panel.css') ?>">
 </head>
 <body class="panel-page">
 <div class="panel-layout">
@@ -195,6 +345,7 @@ if ($tab === 'payouts') {
                     <?php elseif ($tab === 'orders'): ?>Every order on QuickKart. Click one to see it.
                     <?php elseif ($tab === 'users'): ?>Customers, vendors, riders and admins.
                     <?php elseif ($tab === 'shops'): ?>Kirana shops and who owns them.
+                    <?php elseif ($tab === 'riders'): ?>Approve new riders, see who is online, and settle the cash riders collect.
                     <?php else: ?>Weekly payments to shops for their delivered orders.
                     <?php endif; ?>
                 </p>
@@ -223,7 +374,7 @@ if ($tab === 'payouts') {
                 <div class="stat">
                     <span>People</span>
                     <strong><?= $stats['customers'] ?></strong>
-                    <small>customers · <?= $stats['vendors'] ?> vendors · <?= $stats['riders'] ?> riders</small>
+                    <small>customers · <?= $stats['vendors'] ?> vendors · <?= $stats['riders'] ?> riders (<?= $stats['riders_online'] ?> online)</small>
                 </div>
             </div>
 
@@ -237,14 +388,40 @@ if ($tab === 'payouts') {
                         <p class="empty">Every packed order has a rider.</p>
                     <?php endif; ?>
                     <?php foreach ($noRider as $order): ?>
-                        <a href="<?= BASE_URL ?>customer/order.php?id=<?= $order['order_id'] ?>" class="order-row">
-                            <span>
-                                <strong>Order #<?= $order['order_id'] ?></strong>
-                                <span class="muted"><?= htmlspecialchars($order['customer']) ?> · <?= $order['shops'] ?> <?= $order['shops'] == 1 ? 'shop' : 'shops' ?> · <?= date('g:i a', strtotime($order['created_at'])) ?></span>
-                            </span>
-                            <?= orderStatus($order['status']) ?>
-                            <strong><?= money($order['total']) ?></strong>
-                        </a>
+                        <?php $info = $offerInfo[$order['order_id']] ?? ['tries' => 0, 'asking' => null]; ?>
+                        <div class="waiting-order">
+                            <a href="<?= BASE_URL ?>customer/order.php?id=<?= $order['order_id'] ?>" class="order-row">
+                                <span>
+                                    <strong>Order #<?= $order['order_id'] ?></strong>
+                                    <span class="muted"><?= htmlspecialchars($order['customer']) ?> · <?= $order['shops'] ?> <?= $order['shops'] == 1 ? 'shop' : 'shops' ?> · <?= date('g:i a', strtotime($order['created_at'])) ?></span>
+                                </span>
+                                <?= orderStatus($order['status']) ?>
+                                <strong><?= money($order['total']) ?></strong>
+                            </a>
+                            <p class="offer-info">
+                                <?php if ($info['asking']): ?>
+                                    Offered to <?= htmlspecialchars($info['asking']) ?> now (try <?= $info['tries'] ?> of <?= MAX_OFFERS ?>).
+                                <?php elseif ($info['tries'] >= MAX_OFFERS): ?>
+                                    <span class="too-far"><?= MAX_OFFERS ?> riders said no. Please give it to a rider.</span>
+                                <?php elseif ($info['tries'] > 0): ?>
+                                    <?= $info['tries'] ?> <?= $info['tries'] == 1 ? 'rider' : 'riders' ?> said no. Waiting for another rider to come online.
+                                <?php else: ?>
+                                    No rider online and free yet.
+                                <?php endif; ?>
+                            </p>
+                            <?php if ($freeRiders): ?>
+                                <form method="post" action="index.php" class="assign-form">
+                                    <?= tokenField() ?>
+                                    <input type="hidden" name="order_id" value="<?= $order['order_id'] ?>">
+                                    <select name="user_id" aria-label="Rider for order #<?= $order['order_id'] ?>">
+                                        <?php foreach ($freeRiders as $free): ?>
+                                            <option value="<?= $free['user_id'] ?>"><?= htmlspecialchars($free['name']) ?><?= $free['is_online'] ? ' (online)' : ' (offline)' ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                    <button type="submit" name="action" value="assign" class="btn btn-outline">Give job</button>
+                                </form>
+                            <?php endif; ?>
+                        </div>
                     <?php endforeach; ?>
 
                     <h2 class="second-head">Latest orders</h2>
@@ -268,10 +445,11 @@ if ($tab === 'payouts') {
                     <p class="bill-line"><span>Commission</span> <strong><?= COMMISSION_PERCENT ?>%</strong></p>
                     <p class="bill-line"><span>Delivery fee</span> <strong><?= money(DELIVERY_FEE) ?></strong></p>
                     <p class="bill-line"><span>Free delivery from</span> <strong><?= money(FREE_DELIVERY_FROM) ?></strong></p>
-                    <p class="bill-line"><span>Rider earns per delivery</span> <strong><?= money(RIDER_EARNING) ?></strong></p>
+                    <p class="bill-line"><span>Rider earns per delivery</span> <strong><?= money(RIDER_EARNING) ?> + <?= money(RIDER_EXTRA_SHOP) ?> each extra shop</strong></p>
+                    <p class="bill-line"><span>Job offer to a rider</span> <strong><?= OFFER_SECONDS ?> seconds, up to <?= MAX_OFFERS ?> riders</strong></p>
                     <p class="bill-line"><span>Low stock warning at</span> <strong><?= LOW_STOCK ?> or fewer · <?= weightLabel(LOW_STOCK_GRAMS) ?> by weight</strong></p>
                     <p class="bill-line"><span>Weights for vegetables and fruits</span> <strong><?= implode(', ', array_map('weightLabel', WEIGHTS)) ?></strong></p>
-                    <p class="note">To change these, edit the numbers at the top of helpers.php.</p>
+                    <p class="note">To change these, edit the numbers at the top of helpers.php and includes/riders.php.</p>
                 </section>
             </div>
 
@@ -408,6 +586,177 @@ if ($tab === 'payouts') {
                 </table>
             </section>
             <p class="note">A vendor can own one shop. Vendors who sign up can also make their own shop from their dashboard.</p>
+
+        <?php elseif ($tab === 'riders'): ?>
+            <?php foreach ($toApprove as $row): ?>
+                <section class="box approve-card">
+                    <div class="box-head">
+                        <div class="approve-who">
+                            <?php showAvatar($row['name'], $row['photo'], 'avatar avatar-big'); ?>
+                            <h2><?= htmlspecialchars($row['name']) ?> wants to ride</h2>
+                        </div>
+                        <span class="status status-yellow">Check documents</span>
+                    </div>
+                    <p class="bill-line"><span>Mobile · email</span> <strong><?= htmlspecialchars(($row['phone'] ?? '—') . ' · ' . $row['email']) ?></strong></p>
+                    <p class="bill-line"><span>Vehicle</span> <strong><?= htmlspecialchars(vehicleText($row)) ?></strong></p>
+                    <p class="bill-line"><span>Licence number</span> <strong><?= htmlspecialchars($row['licence_number'] ?? '—') ?></strong></p>
+                    <p class="bill-line"><span>Payouts</span> <strong><?= htmlspecialchars(payoutText($row)) ?></strong></p>
+                    <div class="doc-grid">
+                        <?php foreach (neededDocuments($row['vehicle']) as $column => $label): ?>
+                            <a href="<?= BASE_URL ?>rider/document.php?doc=<?= $column ?>&amp;user=<?= $row['user_id'] ?>" target="_blank" rel="noopener" class="doc-box">
+                                <span class="doc-label"><?= $label ?></span>
+                                <?php if ($row[$column]): ?>
+                                    <img src="<?= BASE_URL ?>rider/document.php?doc=<?= $column ?>&amp;user=<?= $row['user_id'] ?>" alt="<?= $label ?>">
+                                <?php else: ?>
+                                    <span class="doc-empty">Missing</span>
+                                <?php endif; ?>
+                            </a>
+                        <?php endforeach; ?>
+                    </div>
+                    <div class="approve-buttons">
+                        <form method="post" action="index.php">
+                            <?= tokenField() ?>
+                            <input type="hidden" name="action" value="rider_status">
+                            <input type="hidden" name="user_id" value="<?= $row['user_id'] ?>">
+                            <button type="submit" name="decision" value="approve" class="btn btn-green">Approve rider</button>
+                        </form>
+                        <form method="post" action="index.php" class="reject-form">
+                            <?= tokenField() ?>
+                            <input type="hidden" name="action" value="rider_status">
+                            <input type="hidden" name="user_id" value="<?= $row['user_id'] ?>">
+                            <input type="text" name="note" maxlength="255" placeholder="Why not? e.g. The licence photo is blurry" required>
+                            <button type="submit" name="decision" value="reject" class="btn btn-outline danger">Reject</button>
+                        </form>
+                    </div>
+                </section>
+            <?php endforeach; ?>
+
+            <section class="box table-box">
+                <h2>Riders</h2>
+                <?php if (!$riders): ?>
+                    <p class="empty">No riders yet. People can sign up as a rider on the sign up page.</p>
+                <?php else: ?>
+                    <table class="table">
+                        <thead>
+                            <tr><th>Rider</th><th>Vehicle</th><th>Status</th><th>Now</th><th>This week</th><th>Rating</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($riders as $row): ?>
+                                <tr>
+                                    <td>
+                                        <strong><?= htmlspecialchars($row['name']) ?></strong>
+                                        <small><?= htmlspecialchars($row['phone'] ?? 'No mobile number') ?></small>
+                                    </td>
+                                    <td><?= $row['vehicle_number'] || $row['status'] !== 'new' ? htmlspecialchars(vehicleText($row)) : '<span class="muted">—</span>' ?></td>
+                                    <td>
+                                        <?php if ($row['status'] === 'approved'): ?>
+                                            <span class="status status-green">Approved</span>
+                                        <?php elseif ($row['status'] === 'waiting'): ?>
+                                            <span class="status status-yellow">Check documents</span>
+                                        <?php elseif ($row['status'] === 'rejected'): ?>
+                                            <span class="status status-red" title="<?= htmlspecialchars($row['admin_note'] ?? '') ?>">Not approved</span>
+                                        <?php else: ?>
+                                            <span class="status status-grey">No documents yet</span>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td>
+                                        <?php if ($row['job_id']): ?>
+                                            <a href="<?= BASE_URL ?>customer/order.php?id=<?= $row['job_id'] ?>">On order #<?= $row['job_id'] ?></a>
+                                        <?php elseif ($row['is_online']): ?>
+                                            <span class="online-dot">Online</span>
+                                        <?php else: ?>
+                                            <span class="muted">Offline</span>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td><?= $row['week_trips'] ?> <?= $row['week_trips'] == 1 ? 'delivery' : 'deliveries' ?></td>
+                                    <td><?= ratingText([$row['stars'] === null ? null : round($row['stars'], 1), $row['reviews']]) ?></td>
+                                    <td>
+                                        <?php if ($row['status'] === 'approved'): ?>
+                                            <details class="stop-rider">
+                                                <summary>Stop</summary>
+                                                <form method="post" action="index.php">
+                                                    <?= tokenField() ?>
+                                                    <input type="hidden" name="action" value="rider_status">
+                                                    <input type="hidden" name="user_id" value="<?= $row['user_id'] ?>">
+                                                    <input type="text" name="note" maxlength="255" placeholder="Why?" required>
+                                                    <button type="submit" name="decision" value="reject" class="btn btn-outline danger">Stop rider</button>
+                                                </form>
+                                            </details>
+                                        <?php endif; ?>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                <?php endif; ?>
+            </section>
+
+            <section class="box table-box">
+                <h2>Weekly cash to settle</h2>
+                <p class="note payout-note">
+                    Riders collect cash from customers and keep what they earned. Each finished week (Sunday to Saturday), take the rest from the rider
+                    (or pay them if they earned more than they collected), then press "Settled". The current week (<?= weekLabel($thisWeek) ?>) can be settled after Saturday.
+                </p>
+                <?php if (!$unsettledWeeks): ?>
+                    <p class="empty">Nothing to settle. Every finished week is settled.</p>
+                <?php else: ?>
+                    <table class="table">
+                        <thead>
+                            <tr><th>Rider</th><th>Week</th><th>Deliveries</th><th>Cash collected</th><th>Rider earned</th><th>To settle</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($unsettledWeeks as $row): ?>
+                                <tr>
+                                    <td><strong><?= htmlspecialchars($row['name']) ?></strong></td>
+                                    <td><?= weekLabel($row['week_start']) ?></td>
+                                    <td><?= $row['deliveries'] ?></td>
+                                    <td><?= money($row['cash']) ?></td>
+                                    <td>− <?= money($row['earnings']) ?></td>
+                                    <td>
+                                        <strong><?= handInText($row['cash'], $row['earnings']) ?></strong>
+                                        <?php if ($row['earnings'] > $row['cash']): ?>
+                                            <small>Send to <?= htmlspecialchars(payoutText($row)) ?></small>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td>
+                                        <form method="post" action="index.php">
+                                            <?= tokenField() ?>
+                                            <input type="hidden" name="user_id" value="<?= $row['user_id'] ?>">
+                                            <input type="hidden" name="week_start" value="<?= $row['week_start'] ?>">
+                                            <button type="submit" name="action" value="settle" class="btn btn-green"
+                                                    onclick="return confirm('Mark <?= htmlspecialchars(addslashes($row['name'])) ?>\'s week <?= weekLabel($row['week_start']) ?> as settled?')">Settled</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                <?php endif; ?>
+            </section>
+
+            <section class="box table-box">
+                <h2>Settled recently</h2>
+                <?php if (!$settled): ?>
+                    <p class="empty">No weeks settled yet.</p>
+                <?php else: ?>
+                    <table class="table">
+                        <thead>
+                            <tr><th>Rider</th><th>Week</th><th>Deliveries</th><th>Settled</th><th>On</th></tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($settled as $row): ?>
+                                <tr>
+                                    <td><strong><?= htmlspecialchars($row['name']) ?></strong></td>
+                                    <td><?= weekLabel($row['week_start']) ?></td>
+                                    <td><?= $row['deliveries'] ?></td>
+                                    <td><?= handInText($row['cash'], $row['earnings']) ?></td>
+                                    <td><span class="status status-green"><?= date('j M Y', strtotime($row['settled_at'])) ?></span></td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                <?php endif; ?>
+            </section>
 
         <?php else: ?>
             <section class="box table-box">

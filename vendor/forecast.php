@@ -145,9 +145,9 @@ $menu = vendorMenu($conn, $shop);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Demand forecast - QuickKart Nepal</title>
-    <link rel="stylesheet" href="<?= BASE_URL ?>css/home.css">
-    <link rel="stylesheet" href="<?= BASE_URL ?>css/customer.css">
-    <link rel="stylesheet" href="<?= BASE_URL ?>css/panel.css">
+    <link rel="stylesheet" href="<?= asset('css/home.css') ?>">
+    <link rel="stylesheet" href="<?= asset('css/customer.css') ?>">
+    <link rel="stylesheet" href="<?= asset('css/panel.css') ?>">
 </head>
 <body class="panel-page">
 <div class="panel-layout">
@@ -290,6 +290,6 @@ $menu = vendorMenu($conn, $shop);
     </main>
 
 </div>
-<script src="<?= BASE_URL ?>js/charts.js"></script>
+<script src="<?= asset('js/charts.js') ?>"></script>
 </body>
 </html>

@@ -70,8 +70,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Forgot password - QuickKart Nepal</title>
-    <link rel="stylesheet" href="<?= BASE_URL ?>css/auth.css">
-    <link rel="stylesheet" href="<?= BASE_URL ?>css/scene.css">
+    <link rel="stylesheet" href="<?= asset('css/auth.css') ?>">
+    <link rel="stylesheet" href="<?= asset('css/scene.css') ?>">
 </head>
 <body>
     <div class="auth-page">
@@ -110,6 +110,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </div>
         </main>
     </div>
-    <script src="<?= BASE_URL ?>js/scene.js"></script>
+    <script src="<?= asset('js/scene.js') ?>"></script>
 </body>
 </html>

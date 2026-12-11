@@ -100,8 +100,8 @@ $cart = loadCart($conn);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Shops - QuickKart Nepal</title>
-    <link rel="stylesheet" href="<?= BASE_URL ?>css/home.css">
-    <link rel="stylesheet" href="<?= BASE_URL ?>css/customer.css">
+    <link rel="stylesheet" href="<?= asset('css/home.css') ?>">
+    <link rel="stylesheet" href="<?= asset('css/customer.css') ?>">
 </head>
 <body>
 
@@ -236,7 +236,7 @@ $cart = loadCart($conn);
 
     <?php include __DIR__ . '/../includes/footer.php'; ?>
 
-    <script src="<?= BASE_URL ?>js/weight.js"></script>
+    <script src="<?= asset('js/weight.js') ?>"></script>
     <?php include __DIR__ . '/../includes/map-scripts.php'; ?>
 </body>
 </html>

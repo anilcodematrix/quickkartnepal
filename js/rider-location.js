@@ -1,6 +1,7 @@
-// Live location for the rider page. Nothing is sent until the rider presses "Allow".
+// Live location for the rider's job. Nothing is sent until the rider presses "Allow".
 // Then the phone's location goes to rider/location.php every 15 seconds while the rider has this order.
-// The customer and the shops see it on their map. "Stop sharing" stops it.
+// The customer and the shops see it on their map.
+// The panel has 3 states: asking (Allow / Not now), sharing (green bar with Stop), and "not now" (a small link to ask again).
 (function () {
     var panel = document.querySelector('.share-location');
     if (!panel) {
@@ -8,12 +9,33 @@
     }
 
     var orderId = panel.dataset.order;
-    // Remembered on this phone, so sharing goes on after the page reloads (every 30 seconds)
+    // Remembered on this phone, so sharing goes on after the page loads again
     var key = 'share-location-' + orderId;
+    var laterKey = 'share-later-' + orderId;
     var state = panel.querySelector('.share-state');
     var watchId = null;
     var lastSent = 0;
     var marker = null;
+
+    function remember(name, value) {
+        try {
+            if (value) {
+                localStorage.setItem(name, value);
+            } else {
+                localStorage.removeItem(name);
+            }
+        } catch (e) {
+            // Private window: it is just not remembered
+        }
+    }
+
+    function remembered(name) {
+        try {
+            return localStorage.getItem(name);
+        } catch (e) {
+            return null;
+        }
+    }
 
     // The blue "R" pin on the rider's own map
     function showOnMap(lat, lng) {
@@ -47,7 +69,7 @@
         fetch(panel.dataset.url, { method: 'POST', body: data })
             .then(function (response) {
                 state.textContent = response.ok
-                    ? 'Sharing your live location · last sent ' + new Date().toLocaleTimeString()
+                    ? 'Sharing live location · sent ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
                     : 'Could not send your location. Trying again…';
             })
             .catch(function () {
@@ -57,11 +79,14 @@
 
     function start() {
         if (!navigator.geolocation) {
-            state.textContent = 'This phone can\'t share its location.';
+            panel.classList.add('later');
+            panel.querySelector('.share-again').textContent = 'This phone can\'t share its location.';
             return;
         }
-        localStorage.setItem(key, 'yes');
+        remember(key, 'yes');
+        remember(laterKey, null);
         panel.classList.add('on');
+        panel.classList.remove('later');
         state.textContent = 'Finding your location…';
         watchId = navigator.geolocation.watchPosition(send, function () {
             state.textContent = 'Location is blocked. Allow it for this site in the browser settings.';
@@ -69,19 +94,27 @@
     }
 
     function stop() {
-        localStorage.removeItem(key);
+        remember(key, null);
+        remember(laterKey, 'yes');
         panel.classList.remove('on');
+        panel.classList.add('later');
         if (watchId !== null) {
             navigator.geolocation.clearWatch(watchId);
             watchId = null;
         }
-        state.textContent = 'Not sharing your location.';
     }
 
     panel.querySelector('.share-start').addEventListener('click', start);
+    panel.querySelector('.share-again').addEventListener('click', start);
     panel.querySelector('.share-stop').addEventListener('click', stop);
+    panel.querySelector('.share-later').addEventListener('click', function () {
+        remember(laterKey, 'yes');
+        panel.classList.add('later');
+    });
 
-    if (localStorage.getItem(key) === 'yes') {
+    if (remembered(key) === 'yes') {
         start();
+    } else if (remembered(laterKey) === 'yes') {
+        panel.classList.add('later');
     }
 })();

@@ -6,6 +6,15 @@
 // If you rename the project folder, change this too.
 define('BASE_URL', '/QuickKartNepal/');
 
+// A link to one of our CSS or JS files with the time the file last changed on the end,
+// like /QuickKartNepal/css/panel.css?v=1796900000. When the file changes, the link changes too,
+// so the browser downloads the new file instead of using an old copy it saved before.
+function asset($path)
+{
+    $file = __DIR__ . '/../' . $path;
+    return BASE_URL . $path . (is_file($file) ? '?v=' . filemtime($file) : '');
+}
+
 $conn = mysqli_connect('localhost', 'root', '', 'quickkart_nepal');
 
 if (!$conn) {

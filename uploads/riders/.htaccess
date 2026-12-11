@@ -1,0 +1,7 @@
+# Riders' document photos. Only rider/document.php shows them.
+# uploads/.htaccess lets pictures be opened, so this folder says no again for every file.
+Require all denied
+
+<FilesMatch ".">
+    Require all denied
+</FilesMatch>

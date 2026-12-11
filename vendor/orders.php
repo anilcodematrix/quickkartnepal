@@ -3,6 +3,7 @@
 // Click an order to see its items, a map of where it goes (and the rider coming), and accept, reject or mark it as packed.
 require __DIR__ . '/../includes/db.php';
 require __DIR__ . '/../includes/helpers.php';
+require __DIR__ . '/../includes/riders.php';
 
 $user = requireRole($conn, 'vendor');
 $shop = findShop($conn, $user['user_id']);
@@ -67,6 +68,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     mysqli_commit($conn);
+
+    // Once every shop has accepted, the order needs a rider: offer it to the nearest one
+    sendOffers($conn);
+
     header('Location: ' . $back);
     exit;
 }
@@ -75,8 +80,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $tabs = [
     'new' => ['New', "os.status = 'new' AND o.status != 'cancelled'"],
     'preparing' => ['Preparing', "os.status = 'accepted' AND o.status != 'cancelled'"],
-    'ready' => ['Ready', "os.status = 'ready' AND o.status IN ('placed', 'preparing', 'ready')"],
-    'completed' => ['Completed', "os.status = 'ready' AND o.status IN ('picked_up', 'delivered')"],
+    'ready' => ['Ready', "os.status = 'ready' AND os.picked_up_at IS NULL AND o.status IN ('placed', 'preparing', 'ready')"],
+    'completed' => ['Completed', "os.status = 'ready' AND (os.picked_up_at IS NOT NULL OR o.status IN ('picked_up', 'delivered')) AND o.status != 'cancelled'"],
     'cancelled' => ['Cancelled', "(os.status = 'rejected' OR o.status = 'cancelled')"],
 ];
 $tab = isset($tabs[$_GET['tab'] ?? '']) ? $_GET['tab'] : 'new';
@@ -90,7 +95,7 @@ foreach ($tabs as $key => [$label, $where]) {
     $counts[$key] = mysqli_fetch_row(mysqli_stmt_get_result($stmt))[0];
 }
 
-$stmt = mysqli_prepare($conn, "SELECT o.order_id, o.status AS order_status, o.address, o.latitude, o.longitude, o.created_at, os.status, os.subtotal, u.name AS customer,
+$stmt = mysqli_prepare($conn, "SELECT o.order_id, o.status AS order_status, o.address, o.latitude, o.longitude, o.created_at, os.status, os.subtotal, os.picked_up_at, u.name AS customer,
                                       (SELECT SUM(quantity) FROM order_items i WHERE i.order_id = o.order_id AND i.shop_id = os.shop_id) AS items
                                FROM order_shops os
                                JOIN orders o ON o.order_id = os.order_id
@@ -104,7 +109,7 @@ $orders = mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
 // ---------- One order (right side) ----------
 $selected = null;
 if (isset($_GET['id'])) {
-    $stmt = mysqli_prepare($conn, 'SELECT o.*, os.status AS part_status, os.subtotal AS part_subtotal, os.commission, u.name AS customer, r.name AS rider
+    $stmt = mysqli_prepare($conn, 'SELECT o.*, os.status AS part_status, os.subtotal AS part_subtotal, os.commission, os.picked_up_at AS part_picked_up_at, u.name AS customer, r.name AS rider
                                    FROM order_shops os
                                    JOIN orders o ON o.order_id = os.order_id
                                    JOIN users u ON u.user_id = o.user_id
@@ -153,6 +158,11 @@ function partLabel($order)
         return orderStatus($order['order_status']);
     }
 
+    // The rider has collected this shop's part and is going to the other shops
+    if ($order['picked_up_at']) {
+        return '<span class="status status-green">Collected</span>';
+    }
+
     return shopPartStatus($order['status']);
 }
 
@@ -171,9 +181,9 @@ $canChange = $selected && in_array($selected['status'], ['placed', 'preparing', 
         <meta http-equiv="refresh" content="60">
     <?php endif; ?>
     <title>Orders - QuickKart Nepal</title>
-    <link rel="stylesheet" href="<?= BASE_URL ?>css/home.css">
-    <link rel="stylesheet" href="<?= BASE_URL ?>css/customer.css">
-    <link rel="stylesheet" href="<?= BASE_URL ?>css/panel.css">
+    <link rel="stylesheet" href="<?= asset('css/home.css') ?>">
+    <link rel="stylesheet" href="<?= asset('css/customer.css') ?>">
+    <link rel="stylesheet" href="<?= asset('css/panel.css') ?>">
 </head>
 <body class="panel-page">
 <div class="panel-layout">
@@ -233,7 +243,7 @@ $canChange = $selected && in_array($selected['status'], ['placed', 'preparing', 
                 <aside class="box order-panel">
                     <div class="box-head">
                         <h2>Order #<?= $selected['order_id'] ?></h2>
-                        <?= partLabel(['order_status' => $selected['status'], 'status' => $selected['part_status']]) ?>
+                        <?= partLabel(['order_status' => $selected['status'], 'status' => $selected['part_status'], 'picked_up_at' => $selected['part_picked_up_at']]) ?>
                     </div>
 
                     <p class="muted">
@@ -281,7 +291,11 @@ $canChange = $selected && in_array($selected['status'], ['placed', 'preparing', 
                             <?php endif; ?>
                         </form>
                     <?php elseif ($canChange && $selected['part_status'] === 'ready'): ?>
-                        <p class="note">Packed. Keep it ready for the rider.</p>
+                        <?php if ($selected['part_picked_up_at']): ?>
+                            <p class="note">The rider collected it at <?= date('g:i a', strtotime($selected['part_picked_up_at'])) ?>.</p>
+                        <?php else: ?>
+                            <p class="note">Packed. Keep it ready for the rider.</p>
+                        <?php endif; ?>
                     <?php endif; ?>
                 </aside>
             <?php endif; ?>

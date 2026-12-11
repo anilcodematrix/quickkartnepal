@@ -180,6 +180,12 @@ CREATE TABLE IF NOT EXISTS orders (
     rider_latitude  DECIMAL(9,6),
     rider_longitude DECIMAL(9,6),
     rider_seen_at   DATETIME,
+    rider_earning INT,
+    trip_km       DECIMAL(5,2),
+    rider_at      DATETIME,
+    picked_up_at  DATETIME,
+    code_tries    TINYINT NOT NULL DEFAULT 0,
+    code_tried_at DATETIME,
     created_at    DATETIME DEFAULT CURRENT_TIMESTAMP,
     delivered_at  DATETIME,
     FOREIGN KEY (user_id) REFERENCES users (user_id) ON DELETE CASCADE,
@@ -192,17 +198,32 @@ CREATE TABLE IF NOT EXISTS orders (
 -- latitude, longitude: the delivery spot the customer put on the map at checkout.
 -- rider_latitude, rider_longitude, rider_seen_at: where the rider's phone was last (sent every 15 seconds
 --   while the rider has this order, only if the rider allows it). Wiped when the order is delivered.
+-- rider_earning: NPR the rider gets for this delivery, saved when they take the job (more for more shops).
+-- trip_km: how long the trip is in straight lines (shops, then the customer), saved when the rider takes the job.
+-- rider_at: when a rider took the job. picked_up_at: when the rider had collected from every shop.
+-- code_tries, code_tried_at: wrong delivery codes the rider typed, and when the last one was.
+--   After 5 wrong codes the rider has to wait 10 minutes (so nobody can guess the code).
 ALTER TABLE orders
     ADD COLUMN IF NOT EXISTS latitude        DECIMAL(9,6) AFTER delivery_code,
     ADD COLUMN IF NOT EXISTS longitude       DECIMAL(9,6) AFTER latitude,
     ADD COLUMN IF NOT EXISTS rider_latitude  DECIMAL(9,6) AFTER longitude,
     ADD COLUMN IF NOT EXISTS rider_longitude DECIMAL(9,6) AFTER rider_latitude,
-    ADD COLUMN IF NOT EXISTS rider_seen_at   DATETIME AFTER rider_longitude;
+    ADD COLUMN IF NOT EXISTS rider_seen_at   DATETIME AFTER rider_longitude,
+    ADD COLUMN IF NOT EXISTS rider_earning   INT AFTER rider_seen_at,
+    ADD COLUMN IF NOT EXISTS trip_km         DECIMAL(5,2) AFTER rider_earning,
+    ADD COLUMN IF NOT EXISTS rider_at        DATETIME AFTER trip_km,
+    ADD COLUMN IF NOT EXISTS picked_up_at    DATETIME AFTER rider_at,
+    ADD COLUMN IF NOT EXISTS code_tries      TINYINT NOT NULL DEFAULT 0 AFTER picked_up_at,
+    ADD COLUMN IF NOT EXISTS code_tried_at   DATETIME AFTER code_tries;
+
+-- Orders a rider took before riders got more for more shops: they earned NPR 49 (RIDER_EARNING in helpers.php)
+UPDATE orders SET rider_earning = 49 WHERE rider_id IS NOT NULL AND rider_earning IS NULL;
 
 -- Each shop's part of an order. Every shop accepts (or rejects) and packs its own part.
 -- status: new, accepted, ready, rejected
 -- commission is the 10% that QuickKart keeps from this shop's part.
 -- accepted_at and ready_at: when the shop accepted and packed its part (for "average accept time").
+-- picked_up_at: when the rider collected this shop's part.
 CREATE TABLE IF NOT EXISTS order_shops (
     order_shop_id INT AUTO_INCREMENT PRIMARY KEY,
     order_id      INT NOT NULL,
@@ -212,6 +233,7 @@ CREATE TABLE IF NOT EXISTS order_shops (
     commission    INT NOT NULL,
     accepted_at   DATETIME,
     ready_at      DATETIME,
+    picked_up_at  DATETIME,
     UNIQUE (order_id, shop_id),
     FOREIGN KEY (order_id) REFERENCES orders (order_id) ON DELETE CASCADE,
     FOREIGN KEY (shop_id) REFERENCES shops (shop_id) ON DELETE CASCADE
@@ -219,8 +241,9 @@ CREATE TABLE IF NOT EXISTS order_shops (
 
 -- For databases made with an older copy of this file. Safe to run more than once.
 ALTER TABLE order_shops
-    ADD COLUMN IF NOT EXISTS accepted_at DATETIME AFTER commission,
-    ADD COLUMN IF NOT EXISTS ready_at    DATETIME AFTER accepted_at;
+    ADD COLUMN IF NOT EXISTS accepted_at  DATETIME AFTER commission,
+    ADD COLUMN IF NOT EXISTS ready_at     DATETIME AFTER accepted_at,
+    ADD COLUMN IF NOT EXISTS picked_up_at DATETIME AFTER ready_at;
 
 -- Money QuickKart pays each shop once a week: its delivered orders minus the 10% commission.
 -- week_start is the Sunday the week starts. A row here means the admin has paid that week.
@@ -259,3 +282,111 @@ UPDATE order_items i
 JOIN products p ON p.product_id = i.product_id
 SET i.grams = 1000
 WHERE p.by_weight = 1 AND i.grams IS NULL AND i.unit = '1 kg';
+
+-- ---------- Riders ----------
+
+-- One row for each rider (a user with the role 'rider'), made when they sign up.
+-- vehicle, vehicle_number, licence_number and the 3 document photos come from the rider's Account page.
+-- The photos are kept in uploads/riders/, which nobody can open from the browser; rider/document.php
+-- shows them only to the admin and to that rider.
+-- status: new      = has not sent their documents yet
+--         waiting  = sent, waiting for the admin to check them
+--         approved = can go online and take jobs
+--         rejected = the admin said no (admin_note says why); they can fix it and send again
+-- is_online: the rider pressed "Go online". Only online riders get job offers.
+-- latitude, longitude: where the rider was when they went online (saved once, only if they allowed it),
+--   then where they last delivered. Used to offer each job to the nearest rider. Wiped when they go offline.
+-- active_at: the last time the rider's page was open. Riders who closed it for 10 minutes go offline by themselves.
+-- payout_method, payout_account, payout_name: where QuickKart sends the rider money (eSewa, Khalti or a bank account)
+--   in a week when the rider earned more than the cash they collected.
+CREATE TABLE IF NOT EXISTS riders (
+    user_id           INT PRIMARY KEY,
+    vehicle           ENUM('bike', 'scooter', 'bicycle') NOT NULL DEFAULT 'bike',
+    vehicle_number    VARCHAR(20),
+    licence_number    VARCHAR(30),
+    citizenship_photo VARCHAR(255),
+    licence_photo     VARCHAR(255),
+    bluebook_photo    VARCHAR(255),
+    status            ENUM('new', 'waiting', 'approved', 'rejected') NOT NULL DEFAULT 'new',
+    admin_note        VARCHAR(255),
+    approved_at       DATETIME,
+    is_online         TINYINT(1) NOT NULL DEFAULT 0,
+    latitude          DECIMAL(9,6),
+    longitude         DECIMAL(9,6),
+    active_at         DATETIME,
+    payout_method     ENUM('esewa', 'khalti', 'bank'),
+    payout_account    VARCHAR(60),
+    payout_name       VARCHAR(100),
+    FOREIGN KEY (user_id) REFERENCES users (user_id) ON DELETE CASCADE
+);
+
+-- For databases made before the payout account was added. Safe to run more than once.
+ALTER TABLE riders
+    ADD COLUMN IF NOT EXISTS payout_method  ENUM('esewa', 'khalti', 'bank') AFTER active_at,
+    ADD COLUMN IF NOT EXISTS payout_account VARCHAR(60) AFTER payout_method,
+    ADD COLUMN IF NOT EXISTS payout_name    VARCHAR(100) AFTER payout_account;
+
+-- Riders who signed up before rider documents were added keep working: they are approved.
+-- (New riders get their row when they sign up, so this does not approve them.)
+INSERT IGNORE INTO riders (user_id, status, approved_at)
+SELECT user_id, 'approved', NOW() FROM users WHERE role = 'rider';
+
+-- A job offered to one rider. Each packed order is offered to one rider at a time, for 60 seconds
+-- (OFFER_SECONDS in includes/riders.php), the nearest online rider first.
+-- user_id is the rider. status: waiting, accepted, declined, or missed (60 seconds went by).
+-- After 3 riders (MAX_OFFERS) said no, the admin gives the job to a rider by hand.
+CREATE TABLE IF NOT EXISTS job_offers (
+    job_offer_id INT AUTO_INCREMENT PRIMARY KEY,
+    order_id     INT NOT NULL,
+    user_id      INT NOT NULL,
+    status       ENUM('waiting', 'accepted', 'declined', 'missed') NOT NULL DEFAULT 'waiting',
+    offered_at   DATETIME DEFAULT CURRENT_TIMESTAMP,
+    answered_at  DATETIME,
+    UNIQUE (order_id, user_id),
+    FOREIGN KEY (order_id) REFERENCES orders (order_id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users (user_id) ON DELETE CASCADE
+);
+
+-- Riders collect cash from customers. Once a week the rider hands in that cash minus what they earned
+-- (they keep their earnings from it). A row here means the admin has settled that week with the rider.
+-- user_id is the rider. week_start is the Sunday the week starts.
+CREATE TABLE IF NOT EXISTS rider_payouts (
+    rider_payout_id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id    INT NOT NULL,
+    week_start DATE NOT NULL,
+    deliveries INT NOT NULL,
+    earnings   INT NOT NULL,
+    cash       INT NOT NULL,
+    settled_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (user_id, week_start),
+    FOREIGN KEY (user_id) REFERENCES users (user_id) ON DELETE CASCADE
+);
+
+-- Chat between the customer and the rider of an order (account/chat.php).
+-- user_id is who wrote it. read_at: when the other person saw it (empty = not seen yet).
+-- They can write while the order is on its way; after that the chat can only be read.
+CREATE TABLE IF NOT EXISTS messages (
+    message_id INT AUTO_INCREMENT PRIMARY KEY,
+    order_id   INT NOT NULL,
+    user_id    INT NOT NULL,
+    body       VARCHAR(500) NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    read_at    DATETIME,
+    INDEX (order_id, message_id),
+    FOREIGN KEY (order_id) REFERENCES orders (order_id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users (user_id) ON DELETE CASCADE
+);
+
+-- The customer's stars for a delivered order: one review per order.
+-- rider_stars: 1 to 5 for the rider. shop_stars: 1 to 5 for the shop(s) the order came from.
+-- tags: the chips the customer picked, like "On time,Well packed". comment is optional.
+CREATE TABLE IF NOT EXISTS reviews (
+    review_id   INT AUTO_INCREMENT PRIMARY KEY,
+    order_id    INT NOT NULL UNIQUE,
+    rider_stars TINYINT NOT NULL,
+    shop_stars  TINYINT NOT NULL,
+    tags        VARCHAR(255),
+    comment     VARCHAR(300),
+    created_at  DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (order_id) REFERENCES orders (order_id) ON DELETE CASCADE
+);

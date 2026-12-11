@@ -118,11 +118,14 @@ function lineChart($labels, $series, $format, $title, $w = 640)
     echo '</figure>';
 }
 
-// A bar chart with one bar per label (one colour, so no legend)
-function barChart($labels, $values, $format, $title)
+// A bar chart with one bar per label (one colour, so no legend).
+// $w: drawing width. A smaller one (like 360) keeps the text big enough on a phone.
+// With many bars (a whole month) only every 5th label is written, so they don't run into each other.
+function barChart($labels, $values, $format, $title, $w = 640)
 {
-    $w = 640; $h = 240; $left = 44; $right = 10; $top = 14; $bottom = 30;
+    $h = 240; $left = 44; $right = 10; $top = 14; $bottom = 30;
     $count = count($labels);
+    $labelEvery = $count > 16 ? 5 : 1;
     $max = niceMax(max($values ?: [0]));
     $plotW = $w - $left - $right;
     $plotH = $h - $top - $bottom;
@@ -154,7 +157,9 @@ function barChart($labels, $values, $format, $title)
                 . ' V' . ($top + $plotH) . ' Z"/>';
         }
         echo '</g>';
-        echo '<text x="' . round($cx, 1) . '" y="' . ($h - 8) . '" class="axis" text-anchor="middle">' . htmlspecialchars($label) . '</text>';
+        if ($i % $labelEvery === 0) {
+            echo '<text x="' . round($cx, 1) . '" y="' . ($h - 8) . '" class="axis" text-anchor="middle">' . htmlspecialchars($label) . '</text>';
+        }
     }
 
     echo '</svg>';
