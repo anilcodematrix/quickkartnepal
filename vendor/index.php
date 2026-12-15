@@ -125,6 +125,8 @@ $firstName = explode(' ', $user['name'])[0];
 
         <?= showFlash() ?>
 
+        <?php include __DIR__ . '/../includes/shop-status.php'; ?>
+
         <?php if ($shop['latitude'] === null): ?>
             <p class="msg error">Customers can't see your shop yet, because it is not on the map. <a href="shop.php">Put your shop on the map</a></p>
         <?php endif; ?>

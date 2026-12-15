@@ -8,9 +8,8 @@
 // 4. After 3 riders said no, nobody is offered it any more: the admin gives it to a rider by hand.
 require_once __DIR__ . '/helpers.php';
 
-const RIDER_EXTRA_SHOP = 20;        // NPR more for each extra shop in one order (one rider collects from all of them)
-const OFFER_SECONDS = 60;           // a rider has this long to accept a job offer
-const MAX_OFFERS = 3;               // riders a job is offered to before the admin has to give it by hand
+// RIDER_EXTRA_SHOP (NPR more for each extra shop), OFFER_SECONDS (time to accept a job) and
+// MAX_OFFERS (riders asked before the admin gives the job) are settings: see SETTINGS in helpers.php.
 const OFFLINE_AFTER_MINUTES = 10;   // an online rider whose page has been closed this long goes offline
 const CODE_TRIES = 5;               // wrong delivery codes in a row before the rider has to wait 10 minutes
 
@@ -174,6 +173,34 @@ function giveJob($conn, $orderId, $riderId)
     }
 
     return $given;
+}
+
+// Why a rider can give a job back
+const CANCEL_REASONS = ['My bike broke down', 'I am too far away', 'I have an emergency', 'Something else'];
+
+// The rider gives a job back, before they have collected anything from a shop.
+// The order needs a rider again and goes to the next nearest one; this rider is not asked again.
+// Returns true if it worked (false: they have collected something already, or it is not their job).
+function cancelJob($conn, $orderId, $riderId, $reason)
+{
+    $stmt = mysqli_prepare($conn, "UPDATE orders SET rider_id = NULL, rider_earning = NULL, trip_km = NULL, rider_at = NULL,
+                                          rider_latitude = NULL, rider_longitude = NULL, rider_seen_at = NULL, code_tries = 0, code_tried_at = NULL
+                                   WHERE order_id = ? AND rider_id = ? AND status IN ('placed', 'preparing', 'ready')
+                                     AND NOT EXISTS (SELECT 1 FROM order_shops os WHERE os.order_id = ? AND os.picked_up_at IS NOT NULL)");
+    mysqli_stmt_bind_param($stmt, 'iii', $orderId, $riderId, $orderId);
+    mysqli_stmt_execute($stmt);
+    if (mysqli_stmt_affected_rows($stmt) !== 1) {
+        return false;
+    }
+
+    // Remember it on the offer (a job the admin gave by hand has no offer yet, so one is made)
+    $stmt = mysqli_prepare($conn, "INSERT INTO job_offers (order_id, user_id, status, reason, answered_at) VALUES (?, ?, 'cancelled', ?, NOW())
+                                   ON DUPLICATE KEY UPDATE status = 'cancelled', reason = VALUES(reason), answered_at = NOW()");
+    mysqli_stmt_bind_param($stmt, 'iis', $orderId, $riderId, $reason);
+    mysqli_stmt_execute($stmt);
+
+    sendOffers($conn);
+    return true;
 }
 
 // Riders who can get an offer now: approved, online, page open in the last 2 minutes,

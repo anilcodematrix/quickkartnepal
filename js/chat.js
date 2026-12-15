@@ -20,8 +20,14 @@
             empty.remove();
         }
         var bubble = document.createElement('div');
-        bubble.className = 'bubble' + (message.mine ? ' mine' : '');
-        bubble.textContent = message.body;       // textContent: a message can never add HTML to the page
+        bubble.className = 'bubble' + (message.mine ? ' mine' : '') + (message.old ? ' old' : '');
+        if (message.old) {
+            var who = document.createElement('span');
+            who.className = 'bubble-who';
+            who.textContent = 'Earlier rider';
+            bubble.appendChild(who);
+        }
+        bubble.appendChild(document.createTextNode(message.body));   // a text node: a message can never add HTML to the page
         var time = document.createElement('small');
         time.textContent = message.time;
         bubble.appendChild(time);

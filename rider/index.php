@@ -99,6 +99,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         sendOffers($conn);
         flash('Job declined.');
 
+    // Give the job back (only before collecting anything). It goes to the next nearest rider.
+    } elseif ($action === 'cancel_job' && $job && $job['order_id'] === $orderId) {
+        $reason = $_POST['reason'] ?? '';
+        if (!in_array($reason, CANCEL_REASONS)) {
+            flash('Please choose why you can\'t do this job.', 'error');
+        } elseif (cancelJob($conn, $orderId, $riderId, $reason)) {
+            flash('You gave back order #' . $orderId . '. It goes to another rider now.');
+        } else {
+            flash('You have collected from a shop already, so you can\'t give this job back. Please call the customer, or QuickKart, if there is a problem.', 'error');
+        }
+
     // Collected one shop's part. Only when that shop has packed it.
     } elseif ($action === 'pickup' && $job && $job['order_id'] === $orderId) {
         $shopId = (int) ($_POST['shop_id'] ?? 0);
@@ -204,7 +215,7 @@ if ($online && !$job && !$offer) {
     $lat = $rider['latitude'] ?? DEFAULT_LAT;
     $lng = $rider['longitude'] ?? DEFAULT_LNG;
     $shops = mysqli_fetch_all(mysqli_query($conn, 'SELECT s.name, s.latitude, s.longitude, ' . distanceSql($lat, $lng) . ' AS km
-                                                   FROM shops s WHERE s.latitude IS NOT NULL AND ' . OPEN_NOW_SQL . '
+                                                   FROM shops s WHERE ' . SHOP_LIVE_SQL . ' AND ' . OPEN_NOW_SQL . '
                                                    ORDER BY km LIMIT 15'), MYSQLI_ASSOC);
     foreach ($shops as $shop) {
         $nearMap[] = mapPoint($shop['latitude'], $shop['longitude'], 'S', $shop['name'] . ' · ' . kmText($shop['km']));
@@ -388,6 +399,27 @@ $state = riderState($conn, $riderId);
                     <a href="deliver.php" class="btn btn-green btn-full">I've arrived · Enter the code</a>
                 <?php elseif ($nextStop !== null): ?>
                     <p class="note">Press "I have collected it" at each shop. A shop that is still packing gets the button when it is ready; this page updates by itself.</p>
+                <?php endif; ?>
+
+                <?php $collectedAny = count(array_filter($stops, fn($stop) => $stop['picked_up_at'] !== null)) > 0; ?>
+                <?php if (!$collectedAny): ?>
+                    <details class="cancel-job">
+                        <summary>Can't do this job? Cancel it</summary>
+                        <form method="post" action="index.php">
+                            <?= tokenField() ?>
+                            <input type="hidden" name="order_id" value="<?= $job['order_id'] ?>">
+                            <p class="note">The job goes to the next rider straight away, and you won't be offered it again. Please only cancel when you really can't do it.</p>
+                            <?php foreach (CANCEL_REASONS as $n => $reasonText): ?>
+                                <label class="cancel-reason">
+                                    <input type="radio" name="reason" value="<?= htmlspecialchars($reasonText) ?>" required>
+                                    <?= htmlspecialchars($reasonText) ?>
+                                </label>
+                            <?php endforeach; ?>
+                            <button type="submit" name="action" value="cancel_job" class="btn btn-outline danger btn-full">Cancel this job</button>
+                        </form>
+                    </details>
+                <?php else: ?>
+                    <p class="note cancel-note">You have collected from a shop, so this job can't be cancelled now. If there is a problem, call the customer or QuickKart.</p>
                 <?php endif; ?>
             </section>
 

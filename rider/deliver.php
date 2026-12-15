@@ -42,7 +42,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $left = CODE_TRIES - $tries;
         $error = $locked
             ? 'Too many wrong codes. Wait 10 minutes, or call the customer to check the code.'
-            : 'That code is wrong. Ask the customer for the 4 digit code on their order page. ' . $left . ($left === 1 ? ' try' : ' tries') . ' left.';
+            : 'That code is wrong. Ask the customer for the code of order #' . $orderId . ' (each order has its own code). ' . $left . ($left === 1 ? ' try' : ' tries') . ' left.';
     } else {
         // Delivered. The rider's live location is not needed any more, so it is wiped from the order.
         $stmt = mysqli_prepare($conn, "UPDATE orders SET status = 'delivered', delivered_at = NOW(), rider_latitude = NULL, rider_longitude = NULL, rider_seen_at = NULL
@@ -101,7 +101,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <?php if ($error): ?>
                     <p class="msg error"><?= htmlspecialchars($error) ?></p>
                 <?php endif; ?>
-                <label for="code">Delivery code from the customer</label>
+                <label for="code" class="code-label">Code for order #<?= $orderId ?></label>
                 <input type="text" name="code" id="code" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="••••"
                        autocomplete="off" required autofocus <?= $locked ? 'disabled' : '' ?>>
 
@@ -117,7 +117,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     </div>
                 <?php endif; ?>
 
-                <p class="note">Order #<?= $orderId ?>. The customer sees the code on their order page. Only hand over the bags after the code is right.</p>
+                <p class="note">The customer finds it on their order #<?= $orderId ?> page. If they have more than one order, make sure they read the code of order #<?= $orderId ?>. Only hand over the bags after the code is right.</p>
                 <button type="submit" class="btn btn-green btn-full" <?= $locked ? 'disabled' : '' ?>>Mark as delivered</button>
             </form>
         </section>

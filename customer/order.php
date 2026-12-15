@@ -47,6 +47,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'cance
             foreach (mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC) as $part) {
                 returnStock($conn, $orderId, $part['shop_id']);
             }
+            if ($isAdmin) {
+                auditLog($conn, $user['user_id'], 'order cancelled', 'Order #' . $orderId . ' (was ' . $order['status'] . ')');
+            }
             flash('The order was cancelled.');
         } else {
             flash('This order can no longer be cancelled.', 'error');
@@ -117,6 +120,12 @@ mysqli_stmt_execute($stmt);
 $chatMessages = mysqli_fetch_row(mysqli_stmt_get_result($stmt))[0];
 $unread = $isAdmin ? 0 : unreadMessages($conn, $orderId, $user['user_id']);
 
+// Did a rider take the job and give it back? (Then a new rider is being found.)
+$stmt = mysqli_prepare($conn, "SELECT COUNT(*) FROM job_offers WHERE order_id = ? AND status = 'cancelled'");
+mysqli_stmt_bind_param($stmt, 'i', $orderId);
+mysqli_stmt_execute($stmt);
+$riderGaveBack = mysqli_fetch_row(mysqli_stmt_get_result($stmt))[0] > 0;
+
 $stmt = mysqli_prepare($conn, 'SELECT * FROM reviews WHERE order_id = ?');
 mysqli_stmt_bind_param($stmt, 'i', $orderId);
 mysqli_stmt_execute($stmt);
@@ -171,7 +180,7 @@ require_once __DIR__ . '/../includes/avatar.php';
     <?php include __DIR__ . '/../includes/top-bar.php'; ?>
 
     <main class="container page-body">
-        <a href="<?= $isAdmin ? BASE_URL . 'admin/index.php?tab=orders' : BASE_URL . 'account/profile.php#orders' ?>" class="back-link">← <?= $isAdmin ? 'All orders' : 'My orders' ?></a>
+        <a href="<?= $isAdmin ? BASE_URL . 'admin/orders.php' : BASE_URL . 'account/profile.php#orders' ?>" class="back-link">← <?= $isAdmin ? 'All orders' : 'My orders' ?></a>
 
         <?= showFlash() ?>
 
@@ -216,9 +225,9 @@ require_once __DIR__ . '/../includes/avatar.php';
 
                     <?php if ($active && !$isAdmin): ?>
                         <div class="code-box">
-                            <span>Delivery code</span>
+                            <span>Delivery code for order #<?= $orderId ?></span>
                             <strong><?= htmlspecialchars($order['delivery_code']) ?></strong>
-                            <small>Tell this code to the rider when your order arrives.</small>
+                            <small>Tell this code to the rider who brings order #<?= $orderId ?>. Each order has its own code.</small>
                         </div>
                     <?php endif; ?>
 
@@ -243,6 +252,8 @@ require_once __DIR__ . '/../includes/avatar.php';
                             </div>
                             <?php endif; ?>
                         </div>
+                    <?php elseif ($active && $riderGaveBack): ?>
+                        <p class="note">Your rider had to give this order back. We are finding another rider for you now.</p>
                     <?php elseif ($active): ?>
                         <p class="note">A rider will be given this order soon.</p>
                     <?php endif; ?>
@@ -324,6 +335,9 @@ require_once __DIR__ . '/../includes/avatar.php';
                     <h2>Bill</h2>
                     <p class="bill-line"><span>Items</span> <span><?= money($order['subtotal']) ?></span></p>
                     <p class="bill-line"><span>Delivery</span> <span><?= $order['delivery_fee'] ? money($order['delivery_fee']) : 'Free' ?></span></p>
+                    <?php if ($order['discount'] > 0): ?>
+                        <p class="bill-line discount-line"><span>Coupon</span> <span>− <?= money($order['discount']) ?></span></p>
+                    <?php endif; ?>
                     <p class="bill-line bill-total"><span>Total</span> <span><?= money($order['total']) ?></span></p>
                     <p class="note">Cash on delivery<?= $order['status'] === 'delivered' ? ' · Paid' : '' ?></p>
                 </section>

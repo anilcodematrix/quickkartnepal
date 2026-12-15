@@ -19,6 +19,11 @@ if ($cart['changed'] || !$hasSpot || cartProblems($cart, $lat, $lng)) {
     exit;
 }
 
+// The coupon from the cart, checked again now. QuickKart pays the discount, so the shops' parts don't change.
+[$coupon, $discount] = cartCoupon($conn, $cart, $user['user_id']);
+$couponId = $coupon ? $coupon['coupon_id'] : null;
+$total = $cart['total'] - $discount;
+
 $error = '';
 $address = $user['address'] ?? '';
 $phone = $user['phone'] ?? '';
@@ -90,10 +95,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
 
             // The order
-            $stmt = mysqli_prepare($conn, 'INSERT INTO orders (user_id, address, phone, note, payment, subtotal, delivery_fee, total, delivery_code, latitude, longitude)
-                                           VALUES (?, ?, ?, ?, \'cash\', ?, ?, ?, ?, ?, ?)');
-            mysqli_stmt_bind_param($stmt, 'isssiiisdd', $user['user_id'], $address, $phone, $noteOrNull,
-                                   $cart['subtotal'], $cart['delivery_fee'], $cart['total'], $code, $spotLat, $spotLng);
+            $stmt = mysqli_prepare($conn, 'INSERT INTO orders (user_id, address, phone, note, payment, subtotal, delivery_fee, total, delivery_code, latitude, longitude, coupon_id, discount)
+                                           VALUES (?, ?, ?, ?, \'cash\', ?, ?, ?, ?, ?, ?, ?, ?)');
+            mysqli_stmt_bind_param($stmt, 'isssiiisddii', $user['user_id'], $address, $phone, $noteOrNull,
+                                   $cart['subtotal'], $cart['delivery_fee'], $total, $code, $spotLat, $spotLng, $couponId, $discount);
             mysqli_stmt_execute($stmt);
             $orderId = mysqli_insert_id($conn);
 
@@ -128,6 +133,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if ($error === '') {
             $_SESSION['cart'] = [];
+            unset($_SESSION['coupon']);
             flash('Order placed! The shops are getting it ready.');
             header('Location: order.php?id=' . $orderId);
             exit;
@@ -230,9 +236,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <hr>
                 <p class="bill-line"><span>Items</span> <span><?= money($cart['subtotal']) ?></span></p>
                 <p class="bill-line"><span>Delivery</span> <span><?= $cart['delivery_fee'] ? money($cart['delivery_fee']) : 'Free' ?></span></p>
-                <p class="bill-line bill-total"><span>Total</span> <span><?= money($cart['total']) ?></span></p>
+                <?php if ($coupon): ?>
+                    <p class="bill-line discount-line"><span>Coupon <?= htmlspecialchars($coupon['code']) ?></span> <span>− <?= money($discount) ?></span></p>
+                <?php endif; ?>
+                <p class="bill-line bill-total"><span>Total</span> <span><?= money($total) ?></span></p>
 
-                <button type="submit" class="btn btn-green btn-full">Place order · <?= money($cart['total']) ?></button>
+                <button type="submit" class="btn btn-green btn-full">Place order · <?= money($total) ?></button>
                 <p class="note center">If a shop can't give an item, you won't pay for it.</p>
             </aside>
         </form>

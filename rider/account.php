@@ -149,7 +149,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $canEdit) {
             if ($missing) {
                 $errors[] = 'Please finish step ' . implode(' and ', $missing) . ' first (' . implode(', ', array_map(fn($n) => RIDER_STEPS[$n], $missing)) . ').';
             } else {
-                $stmt = mysqli_prepare($conn, "UPDATE riders SET status = 'waiting', admin_note = NULL WHERE user_id = ? AND status IN ('new', 'rejected')");
+                $stmt = mysqli_prepare($conn, "UPDATE riders SET status = 'waiting', admin_note = NULL, sent_at = NOW() WHERE user_id = ? AND status IN ('new', 'rejected')");
                 mysqli_stmt_bind_param($stmt, 'i', $riderId);
                 mysqli_stmt_execute($stmt);
 

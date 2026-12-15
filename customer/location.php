@@ -40,7 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // How many shops deliver to the spot now (for the note under the map)
 $shopsHere = 0;
 if ($hasSpot) {
-    $shopsHere = mysqli_fetch_row(mysqli_query($conn, 'SELECT COUNT(*) FROM shops s WHERE s.latitude IS NOT NULL AND ' . distanceSql($lat, $lng) . ' <= s.delivery_km'))[0];
+    $shopsHere = mysqli_fetch_row(mysqli_query($conn, 'SELECT COUNT(*) FROM shops s WHERE ' . SHOP_LIVE_SQL . ' AND ' . distanceSql($lat, $lng) . ' <= s.delivery_km'))[0];
 }
 
 $pickLetter = 'H';

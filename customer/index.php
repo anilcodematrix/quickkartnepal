@@ -25,21 +25,22 @@ if ($search !== '') {
     $back .= '?category=' . rawurlencode($category);
 }
 
-// The latest order that is not finished yet
+// Every order that is not finished yet (a customer can have more than one on the way,
+// and each has its own delivery code, so each gets its own row)
 $stmt = mysqli_prepare($conn, "SELECT order_id, status, total FROM orders
                                WHERE user_id = ? AND status NOT IN ('delivered', 'cancelled')
-                               ORDER BY order_id DESC LIMIT 1");
+                               ORDER BY order_id DESC");
 mysqli_stmt_bind_param($stmt, 'i', $user['user_id']);
 mysqli_stmt_execute($stmt);
-$currentOrder = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
+$currentOrders = mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
 
 // Products and shops to show.
 // $productSql gives products from shops that deliver to the customer's spot; each page part adds "AND ...".
 $products = [];
 $productSql = 'SELECT p.*, s.name AS shop_name, ' . OPEN_NOW_SQL . " AS open_now FROM products p JOIN shops s ON s.shop_id = p.shop_id
-               WHERE s.latitude IS NOT NULL AND $distance <= s.delivery_km";
+               WHERE " . SHOP_LIVE_SQL . " AND $distance <= s.delivery_km";
 // Shops: those that deliver to the customer first, then the others, nearest first
-$shopSql = "SELECT s.* FROM shops s WHERE s.latitude IS NOT NULL";
+$shopSql = 'SELECT s.* FROM shops s WHERE ' . SHOP_LIVE_SQL;
 $shopOrder = " ORDER BY $distance > s.delivery_km, $distance";
 
 if ($search !== '') {
@@ -148,7 +149,7 @@ $cart = loadCart($conn);
             </p>
         <?php endif; ?>
 
-        <?php if ($currentOrder): ?>
+        <?php foreach ($currentOrders as $currentOrder): ?>
             <a href="order.php?id=<?= $currentOrder['order_id'] ?>" class="order-banner">
                 <span>
                     <strong>Order #<?= $currentOrder['order_id'] ?></strong>
@@ -157,7 +158,7 @@ $cart = loadCart($conn);
                 </span>
                 <span>Track order →</span>
             </a>
-        <?php endif; ?>
+        <?php endforeach; ?>
 
         <!-- Categories -->
         <nav class="chips">

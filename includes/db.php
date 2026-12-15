@@ -29,3 +29,13 @@ date_default_timezone_set('Asia/Kathmandu');
 mysqli_query($conn, "SET time_zone = '+05:45'");
 
 session_start();
+
+// Where to go after logging in: the page that asked for a login (login.php?next=customer/shop.php?id=5).
+// Only our own pages are allowed, never logout. Gives back the full address, or '' for the dashboard.
+function loginNext()
+{
+    $next = $_SESSION['login_next'] ?? '';
+    unset($_SESSION['login_next']);
+
+    return $next !== '' ? BASE_URL . $next : '';
+}

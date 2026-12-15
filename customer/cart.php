@@ -22,7 +22,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $key = cartKey($productId, $grams);
     $inCart = $_SESSION['cart'][$key] ?? 0;
 
-    if ($action === 'remove') {
+    // A coupon code: checked now and again at checkout
+    if ($action === 'coupon') {
+        $cart = loadCart($conn);
+        [$coupon, $error] = findCoupon($conn, $_POST['code'] ?? '', $user['user_id'], $cart['subtotal']);
+        if ($coupon) {
+            $_SESSION['coupon'] = $coupon['code'];
+            flash('Coupon ' . $coupon['code'] . ' added: ' . couponText($coupon) . '.');
+        } else {
+            flash($error, 'error');
+        }
+    } elseif ($action === 'coupon_remove') {
+        unset($_SESSION['coupon']);
+    } elseif ($action === 'remove') {
         unset($_SESSION['cart'][$key]);
     } elseif ($action === 'clear') {
         $_SESSION['cart'] = [];
@@ -33,7 +45,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             unset($_SESSION['cart'][$key]);
         }
     } elseif ($action === 'add' || $action === 'plus') {
-        $stmt = mysqli_prepare($conn, 'SELECT p.name, p.stock, p.by_weight, s.name AS shop_name, s.is_open, s.open_time, s.close_time, s.latitude, s.longitude, s.delivery_km
+        $stmt = mysqli_prepare($conn, 'SELECT p.name, p.stock, p.by_weight, s.name AS shop_name, s.is_open, s.open_time, s.close_time, s.latitude, s.longitude, s.delivery_km, s.status
                                        FROM products p JOIN shops s ON s.shop_id = p.shop_id WHERE p.product_id = ?');
         mysqli_stmt_bind_param($stmt, 'i', $productId);
         mysqli_stmt_execute($stmt);
@@ -45,7 +57,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         [$lat, $lng] = customerSpot($user);
         $tooFar = $product && $product['latitude'] !== null && distanceKm($lat, $lng, $product['latitude'], $product['longitude']) > $product['delivery_km'];
 
-        if (!$product || $product['latitude'] === null) {
+        if (!$product || !shopLive($product)) {
             flash('That product is no longer sold.', 'error');
         } elseif (!shopOpenNow($product)) {
             flash($product['shop_name'] . ' is closed now (' . closedText($product) . ').', 'error');
@@ -70,6 +82,9 @@ $cart = loadCart($conn);
 // Closed shops, and shops that don't deliver to the customer's spot, stop the order
 [$lat, $lng, $hasSpot] = customerSpot($user);
 $problems = cartProblems($cart, $lat, $lng);
+
+// The coupon, if the customer added one (it may have stopped working, e.g. the items now cost less)
+[$coupon, $discount, $couponError] = cartCoupon($conn, $cart, $user['user_id']);
 
 $back = 'cart.php';
 $leftForFree = FREE_DELIVERY_FROM - $cart['subtotal'];
@@ -170,7 +185,27 @@ $leftForFree = FREE_DELIVERY_FROM - $cart['subtotal'];
 
                     <p class="bill-line"><span>Items</span> <span><?= money($cart['subtotal']) ?></span></p>
                     <p class="bill-line"><span>Delivery</span> <span><?= $cart['delivery_fee'] ? money($cart['delivery_fee']) : 'Free' ?></span></p>
-                    <p class="bill-line bill-total"><span>Total</span> <span><?= money($cart['total']) ?></span></p>
+                    <?php if ($coupon): ?>
+                        <p class="bill-line discount-line"><span>Coupon <?= htmlspecialchars($coupon['code']) ?></span> <span>− <?= money($discount) ?></span></p>
+                    <?php endif; ?>
+                    <p class="bill-line bill-total"><span>Total</span> <span><?= money($cart['total'] - $discount) ?></span></p>
+
+                    <?php if ($coupon): ?>
+                        <form method="post" action="cart.php" class="coupon-form">
+                            <?= tokenField() ?>
+                            <span class="coupon-on"><?= htmlspecialchars($coupon['code']) ?> · <?= htmlspecialchars(couponText($coupon)) ?></span>
+                            <button type="submit" name="action" value="coupon_remove" class="link-btn">Remove</button>
+                        </form>
+                    <?php else: ?>
+                        <?php if ($couponError): ?>
+                            <p class="msg error"><?= htmlspecialchars($couponError) ?></p>
+                        <?php endif; ?>
+                        <form method="post" action="cart.php" class="coupon-form">
+                            <?= tokenField() ?>
+                            <input type="text" name="code" placeholder="Coupon code" maxlength="20" aria-label="Coupon code" required>
+                            <button type="submit" name="action" value="coupon" class="btn btn-outline">Apply</button>
+                        </form>
+                    <?php endif; ?>
 
                     <p class="deliver-spot">
                         Delivering to <strong><?= $hasSpot ? htmlspecialchars($user['address'] ?: 'your pin on the map') : 'no spot yet' ?></strong>

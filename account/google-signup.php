@@ -65,7 +65,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         // Make the account. It has no password because they sign in with Google.
-        $stmt = mysqli_prepare($conn, 'INSERT INTO users (name, email, phone, google_id, role) VALUES (?, ?, ?, ?, ?)');
+        // Google has checked the email already, so it counts as verified
+        $stmt = mysqli_prepare($conn, 'INSERT INTO users (name, email, phone, google_id, role, email_verified_at) VALUES (?, ?, ?, ?, ?, NOW())');
         mysqli_stmt_bind_param($stmt, 'sssss', $name, $google['email'], $phone, $google['google_id'], $role);
         mysqli_stmt_execute($stmt);
 

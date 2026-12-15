@@ -78,7 +78,8 @@ mysqli_stmt_bind_param($stmt, 'ii', $orderId, $after);
 mysqli_stmt_execute($stmt);
 $messages = mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
 
-// The customer's messages are on the right for the customer; the rider's on the right for the rider and the admin
+// The customer's messages are on the right for the customer; the rider's on the right for the rider and the admin.
+// Messages from a rider who gave the job back are on the left, marked "Earlier rider".
 $rightSide = $isCustomer ? $order['user_id'] : $order['rider_id'];
 
 if ($json) {
@@ -87,6 +88,7 @@ if ($json) {
         $list[] = [
             'id' => $message['message_id'],
             'mine' => $message['user_id'] === $rightSide,
+            'old' => $message['user_id'] !== $order['user_id'] && $message['user_id'] !== $order['rider_id'],
             'body' => $message['body'],
             'time' => date('g:i a', strtotime($message['created_at'])),
         ];
@@ -144,7 +146,9 @@ $quick = $isRider
                     <p class="chat-empty muted">No messages yet. Say hello!</p>
                 <?php endif; ?>
                 <?php foreach ($messages as $message): ?>
-                    <div class="bubble <?= $message['user_id'] === $rightSide ? 'mine' : '' ?>">
+                    <?php $old = $message['user_id'] !== $order['user_id'] && $message['user_id'] !== $order['rider_id']; ?>
+                    <div class="bubble <?= $message['user_id'] === $rightSide ? 'mine' : '' ?> <?= $old ? 'old' : '' ?>">
+                        <?php if ($old): ?><span class="bubble-who">Earlier rider</span><?php endif; ?>
                         <?= nl2br(htmlspecialchars($message['body'])) ?>
                         <small><?= date('g:i a', strtotime($message['created_at'])) ?></small>
                     </div>

@@ -7,7 +7,7 @@ $user = requireRole($conn, 'customer');
 
 // A shop that is not on the map yet is not shown to customers
 $shopId = (int) ($_GET['id'] ?? 0);
-$stmt = mysqli_prepare($conn, 'SELECT * FROM shops WHERE shop_id = ? AND latitude IS NOT NULL');
+$stmt = mysqli_prepare($conn, 'SELECT s.* FROM shops s WHERE s.shop_id = ? AND ' . SHOP_LIVE_SQL);
 mysqli_stmt_bind_param($stmt, 'i', $shopId);
 mysqli_stmt_execute($stmt);
 $shop = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));

@@ -2,14 +2,36 @@
 // Small functions and settings used on many pages.
 // Include it after db.php.
 
-// ---------- Settings (from the Figma admin screen) ----------
+// ---------- Settings ----------
+// The admin can change these on admin/settings.php. A changed one is saved in the settings table;
+// the others use the number written here. Each one becomes a constant, like DELIVERY_FEE.
+// name => [what it is, the number to use, smallest allowed, biggest allowed, unit]
+const SETTINGS = [
+    'commission_percent' => ['QuickKart keeps from each shop', 10, 0, 50, '%'],
+    'delivery_fee'       => ['Delivery fee the customer pays', 49, 0, 500, 'NPR'],
+    'free_delivery_from' => ['Free delivery when the items cost at least', 1000, 0, 100000, 'NPR'],
+    'rider_earning'      => ['Rider earns for each delivery', 49, 0, 1000, 'NPR'],
+    'rider_extra_shop'   => ['Rider earns more for each extra shop', 20, 0, 500, 'NPR'],
+    'offer_seconds'      => ['Time a rider has to accept a job', 60, 15, 300, 'seconds'],
+    'max_offers'         => ['Riders asked before the admin gives the job', 3, 1, 10, 'riders'],
+    'low_stock'          => ['Low stock warning (sold by piece)', 5, 0, 1000, 'pieces'],
+    'low_stock_grams'    => ['Low stock warning (sold by weight)', 2000, 0, 100000, 'grams'],
+    'near_expiry_days'   => ['Near expiry warning', 7, 1, 60, 'days'],
+];
 
-const DELIVERY_FEE = 49;          // NPR the customer pays for delivery
-const FREE_DELIVERY_FROM = 1000;  // orders of NPR 1,000 or more have free delivery
-const COMMISSION_PERCENT = 10;    // QuickKart keeps 10% of each shop's part of an order
-const RIDER_EARNING = 49;         // NPR a rider earns for each delivery
-const LOW_STOCK = 5;              // a product with this many or fewer is "low on stock"
-const LOW_STOCK_GRAMS = 2000;     // for products sold by weight: 2 kg or less is "low on stock"
+// Read the saved settings once, then make the constants (COMMISSION_PERCENT, DELIVERY_FEE ...).
+// If the settings table is not there yet (old database), the numbers above are used.
+$savedSettings = [];
+try {
+    foreach (mysqli_fetch_all(mysqli_query($conn, 'SELECT name, value FROM settings')) as [$name, $value]) {
+        $savedSettings[$name] = $value;
+    }
+} catch (mysqli_sql_exception $e) {
+    $savedSettings = [];
+}
+foreach (SETTINGS as $name => $setting) {
+    define(strtoupper($name), (int) ($savedSettings[$name] ?? $setting[1]));
+}
 
 // The weights a customer can choose for vegetables, fruits and other products sold by weight
 const WEIGHTS = [250, 500, 1000];
@@ -37,8 +59,7 @@ function categoryIcon($name)
 const LOW_STOCK_SQL = 'stock <= COALESCE(reorder_point, IF(by_weight = 1, ' . LOW_STOCK_GRAMS . ', ' . LOW_STOCK . '))';
 const OUT_OF_STOCK_SQL = 'stock < IF(by_weight = 1, ' . WEIGHTS[0] . ', 1)';
 
-// Stock that goes bad within this many days shows as "Near expiry"
-const NEAR_EXPIRY_DAYS = 7;
+// Stock that goes bad within NEAR_EXPIRY_DAYS days (a setting) shows as "Near expiry"
 const NEAR_EXPIRY_SQL = 'expiry_date IS NOT NULL AND expiry_date <= CURDATE() + INTERVAL ' . NEAR_EXPIRY_DAYS . ' DAY';
 
 // ---------- Map settings ----------
@@ -60,8 +81,11 @@ const DELIVERY_KM_CHOICES = [1, 2, 3, 4, 5, 6, 8, 10];
 // Returns their row from the users table.
 function requireRole($conn, $roles)
 {
+    // Not logged in: go to the login page, and come back to this page after logging in
     if (!isset($_SESSION['user_id'])) {
-        header('Location: ' . BASE_URL . 'account/login.php');
+        $uri = $_SERVER['REQUEST_URI'] ?? '';
+        $here = stripos($uri, BASE_URL) === 0 ? substr($uri, strlen(BASE_URL)) : '';
+        header('Location: ' . BASE_URL . 'account/login.php' . ($here !== '' ? '?next=' . urlencode($here) : ''));
         exit;
     }
 
@@ -71,7 +95,7 @@ function requireRole($conn, $roles)
         exit;
     }
 
-    $stmt = mysqli_prepare($conn, 'SELECT user_id, name, email, phone, address, latitude, longitude, photo, role FROM users WHERE user_id = ?');
+    $stmt = mysqli_prepare($conn, 'SELECT user_id, name, email, phone, address, latitude, longitude, photo, role, blocked_at FROM users WHERE user_id = ?');
     mysqli_stmt_bind_param($stmt, 'i', $_SESSION['user_id']);
     mysqli_stmt_execute($stmt);
     $user = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
@@ -79,6 +103,13 @@ function requireRole($conn, $roles)
     // The account was deleted while still logged in
     if (!$user) {
         header('Location: ' . BASE_URL . 'account/logout.php');
+        exit;
+    }
+
+    // The admin blocked the account while it was logged in: log it out
+    if ($user['blocked_at'] !== null) {
+        session_destroy();
+        header('Location: ' . BASE_URL . 'account/login.php?blocked=1');
         exit;
     }
 
@@ -387,7 +418,7 @@ function loadCart($conn)
     // The keys are product ids. intval makes sure they are only numbers.
     $ids = implode(',', array_map('intval', array_keys($lines)));
     $result = mysqli_query($conn, "SELECT p.*, s.name AS shop_name, s.name_np AS shop_name_np, s.is_open, s.open_time, s.close_time,
-                                          s.latitude, s.longitude, s.delivery_km
+                                          s.latitude, s.longitude, s.delivery_km, s.status
                                    FROM products p JOIN shops s ON s.shop_id = p.shop_id
                                    WHERE p.product_id IN ($ids) ORDER BY s.name, p.name");
     $_SESSION['cart'] = [];
@@ -438,6 +469,7 @@ function loadCart($conn)
                     'latitude' => $product['latitude'],
                     'longitude' => $product['longitude'],
                     'delivery_km' => $product['delivery_km'],
+                    'status' => $product['status'],
                     'items' => [],
                     'subtotal' => 0,
                 ];
@@ -461,6 +493,17 @@ function loadCart($conn)
     $cart['total'] = $cart['subtotal'] + $cart['delivery_fee'];
 
     return $cart;
+}
+
+// ---------- Shops: shown to customers ----------
+
+// Customers see a shop when the admin has approved it and it has a spot on the map.
+// The same rule in SQL is SHOP_LIVE_SQL (for a shop called s).
+const SHOP_LIVE_SQL = "(s.status = 'approved' AND s.latitude IS NOT NULL)";
+
+function shopLive($shop)
+{
+    return ($shop['status'] ?? '') === 'approved' && $shop['latitude'] !== null;
 }
 
 // ---------- Shops: opening hours ----------
@@ -569,7 +612,7 @@ function cartProblems($cart, $lat, $lng)
     $problems = [];
 
     foreach ($cart['shops'] as $shop) {
-        if ($shop['latitude'] === null) {
+        if (!shopLive($shop)) {
             $problems[] = $shop['name'] . ' is not taking orders yet.';
         } elseif (!$shop['open_now']) {
             $problems[] = $shop['name'] . ' is closed now (' . closedText($shop) . ').';
@@ -837,12 +880,20 @@ function updateOrderStatus($conn, $orderId)
     }
 
     $fee = $active === 0 ? 0 : deliveryFee($subtotal);
-    $total = $subtotal + $fee;
+
+    // A coupon is worked out again on the new subtotal (it can be less, or nothing below its minimum)
+    $stmt = mysqli_prepare($conn, 'SELECT c.* FROM orders o JOIN coupons c ON c.coupon_id = o.coupon_id WHERE o.order_id = ?');
+    mysqli_stmt_bind_param($stmt, 'i', $orderId);
+    mysqli_stmt_execute($stmt);
+    $coupon = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
+    $discount = $coupon && $active > 0 ? couponDiscount($coupon, $subtotal) : 0;
+
+    $total = $subtotal + $fee - $discount;
 
     // Only orders that the rider has not picked up yet can change like this
-    $stmt = mysqli_prepare($conn, "UPDATE orders SET status = ?, subtotal = ?, delivery_fee = ?, total = ?
+    $stmt = mysqli_prepare($conn, "UPDATE orders SET status = ?, subtotal = ?, delivery_fee = ?, discount = ?, total = ?
                                    WHERE order_id = ? AND status IN ('placed', 'preparing', 'ready')");
-    mysqli_stmt_bind_param($stmt, 'siiii', $status, $subtotal, $fee, $total, $orderId);
+    mysqli_stmt_bind_param($stmt, 'siiiii', $status, $subtotal, $fee, $discount, $total, $orderId);
     mysqli_stmt_execute($stmt);
 }
 
@@ -862,9 +913,10 @@ function unreadMessages($conn, $orderId, $userId)
 const REVIEW_TAGS = ['On time', 'Friendly rider', 'Well packed', 'Fresh items', 'Good prices'];
 
 // A rider's stars from customers: [average, how many reviews]. The average is null with no reviews.
+// Reviews the admin hid don't count.
 function riderRating($conn, $riderId)
 {
-    $stmt = mysqli_prepare($conn, 'SELECT AVG(rv.rider_stars), COUNT(*) FROM reviews rv JOIN orders o ON o.order_id = rv.order_id WHERE o.rider_id = ?');
+    $stmt = mysqli_prepare($conn, 'SELECT AVG(rv.rider_stars), COUNT(*) FROM reviews rv JOIN orders o ON o.order_id = rv.order_id WHERE o.rider_id = ? AND rv.hidden_at IS NULL');
     mysqli_stmt_bind_param($stmt, 'i', $riderId);
     mysqli_stmt_execute($stmt);
     [$average, $count] = mysqli_fetch_row(mysqli_stmt_get_result($stmt));
@@ -877,7 +929,7 @@ function shopRating($conn, $shopId)
 {
     $stmt = mysqli_prepare($conn, "SELECT AVG(rv.shop_stars), COUNT(*) FROM reviews rv
                                    JOIN order_shops os ON os.order_id = rv.order_id AND os.status != 'rejected'
-                                   WHERE os.shop_id = ?");
+                                   WHERE os.shop_id = ? AND rv.hidden_at IS NULL");
     mysqli_stmt_bind_param($stmt, 'i', $shopId);
     mysqli_stmt_execute($stmt);
     [$average, $count] = mysqli_fetch_row(mysqli_stmt_get_result($stmt));
@@ -890,4 +942,94 @@ function ratingText($rating)
 {
     [$average, $count] = $rating;
     return $average === null ? 'No ratings yet' : '★ ' . number_format($average, 1) . ' (' . $count . ')';
+}
+
+// ---------- Coupons ----------
+
+// What a coupon takes off items that cost $subtotal (never more than the items cost)
+function couponDiscount($coupon, $subtotal)
+{
+    if ($subtotal < $coupon['min_order']) {
+        return 0;
+    }
+    if ($coupon['kind'] === 'percent') {
+        $discount = (int) floor($subtotal * $coupon['value'] / 100);
+        if ($coupon['max_discount']) {
+            $discount = min($discount, (int) $coupon['max_discount']);
+        }
+    } else {
+        $discount = (int) $coupon['value'];
+    }
+
+    return min($discount, $subtotal);
+}
+
+// Can this customer use the coupon on items that cost $subtotal? Gives back [the coupon, ''] or [null, why not].
+function findCoupon($conn, $code, $userId, $subtotal)
+{
+    $code = strtoupper(trim($code));
+    $stmt = mysqli_prepare($conn, "SELECT c.*,
+                                          (SELECT COUNT(*) FROM orders o WHERE o.coupon_id = c.coupon_id AND o.status != 'cancelled') AS used,
+                                          (SELECT COUNT(*) FROM orders o WHERE o.coupon_id = c.coupon_id AND o.status != 'cancelled' AND o.user_id = ?) AS used_by_me
+                                   FROM coupons c WHERE c.code = ?");
+    mysqli_stmt_bind_param($stmt, 'is', $userId, $code);
+    mysqli_stmt_execute($stmt);
+    $coupon = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
+    $today = date('Y-m-d');
+
+    if (!$coupon || !$coupon['is_active']) {
+        return [null, 'That coupon code is not valid.'];
+    }
+    if ($today < $coupon['starts_on']) {
+        return [null, 'That coupon starts on ' . date('j M', strtotime($coupon['starts_on'])) . '.'];
+    }
+    if ($today > $coupon['ends_on']) {
+        return [null, 'That coupon has ended.'];
+    }
+    if ($coupon['max_uses'] !== null && $coupon['used'] >= $coupon['max_uses']) {
+        return [null, 'That coupon has been used up.'];
+    }
+    if ($coupon['used_by_me'] > 0) {
+        return [null, 'You have used that coupon already.'];
+    }
+    if ($subtotal < $coupon['min_order']) {
+        return [null, 'That coupon needs items worth at least ' . money($coupon['min_order']) . '.'];
+    }
+
+    return [$coupon, ''];
+}
+
+// "10% off (up to NPR 100)" or "NPR 50 off", plus the minimum order
+function couponText($coupon)
+{
+    $text = $coupon['kind'] === 'percent'
+        ? $coupon['value'] . '% off' . ($coupon['max_discount'] ? ' (up to ' . money($coupon['max_discount']) . ')' : '')
+        : money($coupon['value']) . ' off';
+
+    return $text . ($coupon['min_order'] > 0 ? ' on ' . money($coupon['min_order']) . ' or more' : '');
+}
+
+// The coupon in the customer's cart (kept in the session), checked again: [coupon or null, discount, message]
+function cartCoupon($conn, $cart, $userId)
+{
+    if (empty($_SESSION['coupon'])) {
+        return [null, 0, ''];
+    }
+    [$coupon, $error] = findCoupon($conn, $_SESSION['coupon'], $userId, $cart['subtotal']);
+    if (!$coupon) {
+        return [null, 0, $error];
+    }
+
+    return [$coupon, couponDiscount($coupon, $cart['subtotal']), ''];
+}
+
+// ---------- Audit log ----------
+
+// Remembers what an admin did, for admin/audit.php. $action is short, like 'rider approved'.
+function auditLog($conn, $adminId, $action, $details)
+{
+    $details = mb_substr($details, 0, 255);
+    $stmt = mysqli_prepare($conn, 'INSERT INTO audit_logs (user_id, action, details) VALUES (?, ?, ?)');
+    mysqli_stmt_bind_param($stmt, 'iss', $adminId, $action, $details);
+    mysqli_stmt_execute($stmt);
 }

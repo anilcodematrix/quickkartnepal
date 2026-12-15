@@ -10,6 +10,12 @@ $user = requireRole($conn, 'rider');
 $riderId = $user['user_id'];
 
 // ---------- Which week or month ----------
+// The "before" arrow stops at the week or month the rider joined
+$stmt = mysqli_prepare($conn, 'SELECT created_at FROM users WHERE user_id = ?');
+mysqli_stmt_bind_param($stmt, 'i', $riderId);
+mysqli_stmt_execute($stmt);
+$joined = mysqli_fetch_row(mysqli_stmt_get_result($stmt))[0];
+
 $view = ($_GET['view'] ?? '') === 'month' ? 'month' : 'week';
 $thisWeek = weekStart('today');
 $thisMonth = date('Y-m');
@@ -21,7 +27,7 @@ if ($view === 'week') {
     }
     $end = date('Y-m-d', strtotime($start . ' +7 days'));
     $title = $start === $thisWeek ? 'This week · ' . weekLabel($start) : weekLabel($start);
-    $prevLink = 'earnings.php?view=week&week=' . date('Y-m-d', strtotime($start . ' -7 days'));
+    $prevLink = $start > weekStart($joined) ? 'earnings.php?view=week&week=' . date('Y-m-d', strtotime($start . ' -7 days')) : '';
     $nextLink = $start < $thisWeek ? 'earnings.php?view=week&week=' . $end : '';
 } else {
     $month = $_GET['month'] ?? $thisMonth;
@@ -31,7 +37,7 @@ if ($view === 'week') {
     $start = $month . '-01';
     $end = date('Y-m-d', strtotime($start . ' +1 month'));
     $title = date('F Y', strtotime($start));
-    $prevLink = 'earnings.php?view=month&month=' . date('Y-m', strtotime($start . ' -1 month'));
+    $prevLink = $month > date('Y-m', strtotime($joined)) ? 'earnings.php?view=month&month=' . date('Y-m', strtotime($start . ' -1 month')) : '';
     $nextLink = $month < $thisMonth ? 'earnings.php?view=month&month=' . date('Y-m', strtotime($end)) : '';
 }
 
@@ -104,7 +110,11 @@ foreach ($weeks as $row) {
 
         <section class="box">
             <div class="period-head">
-                <a href="<?= $prevLink ?>" class="period-arrow" title="Before">←</a>
+                <?php if ($prevLink): ?>
+                    <a href="<?= $prevLink ?>" class="period-arrow" title="Before">←</a>
+                <?php else: ?>
+                    <span class="period-arrow off"></span>
+                <?php endif; ?>
                 <div>
                     <span class="muted"><?= htmlspecialchars($title) ?></span>
                     <strong><?= money($totals['earned']) ?></strong>

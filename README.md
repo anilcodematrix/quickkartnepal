@@ -4,26 +4,27 @@ A grocery delivery website for local kirana shops in Nepal. Customers order from
 
 Right now the project has:
 
-- a home page, sign up / log in (also with Google) and forgot password
+- a home page, sign up (password typed twice, then a "Verify your email" email) / log in (also with Google) and forgot password
 - **customers**: put their home on a map, see only the shops that deliver there (with the real distance), search products and shops, browse by category, a cart with items from many shops, checkout with cash on delivery, order tracking on a map with a 4 digit delivery code, cancel an order, "Buy again"
 - **vegetables and fruits by weight**: the customer picks 250 g, 500 g or 1 kg and the price changes with the weight
 - **vendors**: set up a shop and put it on the map, choose how far they deliver and their opening hours, add products with photos, barcodes and stock (by piece or by weight), an **Add stock** box for new deliveries (scan or type the barcode), stock batches with their own expiry dates, accept / reject / pack orders with a map of where each order goes, open or close the shop, a sales chart for this week, low stock and near expiry alerts, sales & payouts, and a demand forecast
 - **riders** (a phone page with Jobs, Earnings, History and Account at the bottom): become a rider in 4 steps (you, vehicle, documents, payouts) and get approved, go online or offline, get job offers with a 60 second timer, a map of the trip, directions in Google Maps, share their live location (only if they press Allow), call or chat with the customer, collect from each shop, confirm the delivery with the customer's code on a number pad, earnings by week or month with their rating, weekly cash statements and all past deliveries
 - **chat and reviews**: the customer and the rider can chat while the order is on its way; after delivery the customer gives stars to the rider and the shop
-- **admin**: sales and commission, all orders, all users, a map of all shops, giving a shop with no owner to a vendor, approving riders, giving a job to a rider by hand, settling the riders' cash, and weekly payouts to shops
+- **admin** (see **Admin console** below): an overview with charts, a map and system health, live orders, approving new shops and riders, riders and their weekly cash, shops, users (block / unblock), review moderation, coupons, weekly payouts to shops, reports with a CSV download, an audit log, and settings for the fees and rider pay
+- **coupons**: customers type a code in the cart for % or NPR off
 
 Khalti and eSewa are shown as "coming soon". More features will be added step by step.
 
 ## How an order works
 
-1. The customer adds items from one or more shops and places the order (cash on delivery). Every shop must be open and close enough to the customer's delivery spot.
+1. The customer adds items from one or more shops and places the order (cash on delivery), with a coupon if they have one. Every shop must be approved, open and close enough to the customer's delivery spot.
 2. Each shop accepts its part and packs it. If a shop rejects, its items go back in stock and the customer is not charged for them.
 3. When every shop has accepted, the job is offered to the nearest online rider (see **Rider dashboard** below).
 4. The rider collects from each shop as soon as that shop has packed, then brings everything to the customer.
 5. The customer tells the rider the 4 digit code shown on their order page, and the rider marks it delivered.
 
-Settings (in `includes/helpers.php`): 10% commission for QuickKart, NPR 49 delivery, free delivery from NPR 1,000, the rider earns NPR 49 a delivery.
-Rider settings (in `includes/riders.php`): NPR 20 more for each extra shop in an order, 60 seconds to answer a job offer, up to 3 riders are asked.
+Settings (the admin changes them on **Settings**; the usual numbers are in `includes/helpers.php`): 10% commission for QuickKart, NPR 49 delivery,
+free delivery from NPR 1,000, the rider earns NPR 49 a delivery and NPR 20 more for each extra shop, 60 seconds to answer a job offer, up to 3 riders are asked.
 
 ## Vegetables and fruits by weight
 
@@ -130,6 +131,50 @@ Riders who signed up before this page existed are approved automatically when `d
 - The rider sees their rating on **Earnings** and **Account**; the customer sees it on the rider card; the admin sees it on **Riders**.
 - The vendor sees the shop's rating on **Sales & payouts**, and customers see it on the shop page.
 
+## Admin console
+
+The admin logs in like everyone else and lands on **Overview**. The green menu on the left has a red number next to anything that needs them.
+
+| Page | What the admin can do |
+|---|---|
+| **Overview** | Sales, what QuickKart keeps, active shops, riders online and average delivery time (last 30 days); a chart of the last 14 days; a map of where orders come from; orders waiting for a rider with **Give job**; a "Needs you" list; and **System health** (database, PHP, Google sign in, emails, upload folders, riders) |
+| **Live orders** | Every order in tabs (Live, Waiting for a rider, Delivered, Cancelled, All), search by order number, name or phone. Live loads again every minute. Click an order to see it, its map and chat, and to cancel it before the rider collects |
+| **Approvals** | New shops and new riders. Click one to see the details (a map pin for a shop, document photos for a rider), then **Approve**, or **Reject** with a reason |
+| **Riders** | Who is online (on a map) or on a delivery, ratings, **Stop** a rider, and the weekly cash to settle |
+| **Shops** | All shops on a map and in a table: approved or not, open, rating, products, orders; change the owner; **Stop** a shop |
+| **Users** | Search everyone, **Block** or **Unblock** an account (not admins). A blocked account is logged out at once and can't log in. **Mark email verified** helps someone whose verify email never came |
+| **Reviews** | Numbers and the good / okay / bad split; flagged reviews with the reason; **Keep visible**, **Hide** or email the customer |
+| **Coupons** | Add a coupon and turn it on or off; see how often each one was used |
+| **Payouts** | Pay each shop for each finished week, then **Mark as paid** |
+| **Reports** | Any dates: sales, commission, delivery fees, coupons, rider pay, what QuickKart keeps, sales by day, top shops, products and riders, and **Download CSV** for Excel |
+| **Audit log** | Every admin action (approvals, payouts, blocking, coupons, settings ...), newest first |
+| **Settings** | Commission, delivery fee, free delivery, rider pay, job offer time, riders asked, stock warnings. Saving needs the admin's password |
+
+### New shops need approval
+
+- A vendor's new shop starts as **waiting**. The vendor sees the steps (Shop made → On the map → QuickKart checks → Customers see it)
+  on their dashboard and can add products meanwhile. Customers can't see the shop yet.
+- The admin approves it on **Approvals**. If the admin rejects it, the vendor sees the reason; saving the shop again sends it back to be checked.
+- Shops you already had before this are approved automatically when `database.sql` is imported again.
+
+### Coupons
+
+- The admin makes a code like `DASHAIN10`: % off (with an optional top limit) or NPR off, for items worth at least some amount,
+  between two dates, for a number of orders in all (or no limit).
+- The customer types the code in the cart. The bill shows the discount, and it is checked again at checkout.
+- Each customer can use a coupon once. QuickKart pays the discount, so the shops still get their full share.
+- If a shop says no to its part, the discount is worked out again for what is left (nothing if it drops below the minimum).
+
+### Blocking
+
+- A blocked account is logged out on its next click and can't log in again, with a password or with Google.
+- Blocking a vendor also closes their shop. A rider can't be blocked in the middle of a delivery.
+
+### Settings
+
+- Each order keeps the delivery fee, commission and rider pay it was placed with, so changing a setting only changes new orders.
+- Every change, and every other admin action, is written in the **Audit log**.
+
 ## Opening hours
 
 - On **My shop** the vendor sets when the shop opens and closes (7:00 am to 9:00 pm at the start). The closing time must be after the opening time.
@@ -204,7 +249,23 @@ Orders are cash on delivery, so the rider collects the money and QuickKart pays 
 4. Open http://localhost/QuickKartNepal/ in your browser.
 
 **Already have the database from an older copy?** Import `database/database.sql` again. It only adds the new tables and columns; your users, shops and products stay.
-Riders you already have are approved, so they can go online straight away.
+Shops and riders you already have are approved, so they keep working straight away.
+
+**Log in from any page.** If you open a page that needs a login (like a shop from the home page), you go back to that page after logging in.
+
+## Sign up and email verification
+
+1. On **Sign up**, the person types their password twice (**Type it again**). The page says straight away if the two are not the same.
+2. After signing up they see **Check your email**. We send a "Verify your email" email with a button (the same Gmail setup as "Forgot password", see below).
+3. They click the button in the email. The link works for 24 hours and only once. Then they can log in.
+4. Until then, logging in says "Please verify your email first" with a **Send the link again** link (at most once a minute).
+5. Accounts made with Google don't need this: Google has checked the email. Resetting the password from the emailed link also counts as verified.
+6. If the email never comes (for example Gmail is not set up yet), the admin can press **Mark email verified** on **Users**.
+
+Accounts that existed before email verification was added are counted as verified when `database.sql` is imported again.
+
+Test addresses (`@example.com`, or anything ending in `.test`) never get a real email: the site only writes a line in the error log.
+So the default admin (`admin@quickkart.test`) and test accounts never send mail from your Gmail.
 
 **There are no shops at the start.** Sign up as a vendor, log in and make your shop on the **My shop** page. Put the pin on the map there, or customers will not see the shop. Then add your products on the **Products** page.
 
@@ -300,7 +361,8 @@ QuickKartNepal/
 
 | File | What it does |
 |---|---|
-| `register.php` | Sign up as a customer, vendor or rider |
+| `register.php` | Sign up as a customer, vendor or rider (password typed twice), then sends the "Verify your email" email |
+| `verify-email.php` | "Check your email", the link from that email, and "Send the link again" |
 | `login.php` | Log in |
 | `logout.php` | Log out |
 | `dashboard.php` | Sends you to your own dashboard after login (customer, vendor, rider or admin) |
@@ -346,7 +408,18 @@ QuickKartNepal/
 | `rider/document.php` | Shows a rider's document photo, only to the admin and that rider |
 | `rider/check.php` | The Jobs page asks it every 10 seconds if anything changed; it also hands out job offers |
 | `rider/location.php` | Saves the rider's location on their order (the page calls it every 15 seconds while sharing) |
-| `admin/index.php` | Admin console: overview (with Give job for waiting orders), orders, users, shops (with a map), riders (approve, stop, ratings, settle cash), payouts |
+| `admin/index.php` | Admin overview: numbers, chart, orders map, Give job for waiting orders, Needs you, System health |
+| `admin/orders.php` | Live orders: every order in tabs, with search |
+| `admin/approvals.php` | Approve or reject new shops and riders |
+| `admin/riders.php` | Riders: online map, ratings, stop a rider, weekly cash to settle |
+| `admin/shops.php` | Shops: map, approval status, rating, owner, stop a shop |
+| `admin/users.php` | Users: search, block and unblock |
+| `admin/reviews.php` | Reviews: numbers, flagged reviews, keep or hide |
+| `admin/coupons.php` | Coupons: add, turn on or off |
+| `admin/payouts.php` | Weekly payments to shops |
+| `admin/reports.php` | Reports for any dates, with a CSV download |
+| `admin/audit.php` | Audit log of admin actions |
+| `admin/settings.php` | Fees, commission, rider pay and warnings |
 
 ### `includes/` (used by the pages)
 
@@ -356,6 +429,9 @@ QuickKartNepal/
 | `helpers.php` | Settings (commission, delivery fee, weights, map start point...) and small functions used on many pages: cart, money, stock, batches, expiry, opening hours, distances, weeks, payouts, status labels, photo upload |
 | `map-picker.php` | The map to choose a spot: search box, Find, Use my location, and the hidden latitude / longitude boxes |
 | `map-scripts.php` | Loads the Leaflet map library and `js/map.js` (put at the end of a page that has a map) |
+| `admin.php` | Shared by the admin pages: the menu with red numbers, unpaid shop weeks, unsettled rider weeks, flagged reviews |
+| `admin-top.php`, `admin-bottom.php` | The start and end of every admin page (head, green menu, title) |
+| `shop-status.php` | The approval steps a vendor sees until their shop is approved |
 | `riders.php` | Rider settings and functions: what a rider earns, the trip order, job offers to the nearest rider, giving a job, weekly cash, the bottom menu |
 | `charts.php` | Line chart, bar chart and busy hours grid, drawn as SVG (no chart library), each with "Show as table" |
 | `forecast.php` | The demand forecast maths: the 5 methods, testing them (MAE) and standard deviation |
@@ -373,7 +449,7 @@ QuickKartNepal/
 | `basket-scene.php` | The 3D basket of groceries (home, login and sign up pages) |
 | `role-cards.php` | The Customer / Shop owner / Rider cards (both sign up pages) |
 | `mail.php` | Sends emails through Gmail |
-| `reset-email.php` | The design of the "Reset your password" email (HTML version) |
+| `account-emails.php` | The "Verify your email" and "Reset your password" emails (HTML design), and sending the verify link |
 
 ### Other folders
 
@@ -400,4 +476,4 @@ QuickKartNepal/
 | `uploads/profile/` | Profile photos people upload (not uploaded to GitHub) |
 | `uploads/shops/`, `uploads/products/` | Shop and product photos vendors upload (not uploaded to GitHub) |
 | `uploads/riders/` | Riders' document photos (not uploaded to GitHub). Its `.htaccess` stops the browser opening them |
-| `database/database.sql` | Creates the database, the tables (users, shops, products, product_batches, orders, order_shops, order_items, payouts, riders, job_offers, rider_payouts, messages, reviews) and the default admin account |
+| `database/database.sql` | Creates the database, the tables (users, shops, products, product_batches, orders, order_shops, order_items, payouts, riders, job_offers, rider_payouts, messages, reviews, coupons, settings, audit_logs) and the default admin account |

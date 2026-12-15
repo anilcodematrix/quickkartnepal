@@ -5,7 +5,7 @@ require __DIR__ . '/includes/helpers.php';
 $loggedIn = isset($_SESSION['user_id']);
 
 // The 4 shops nearest to Tokha-8 (visitors are not logged in, so we don't know where they live)
-$result = mysqli_query($conn, 'SELECT s.* FROM shops s WHERE s.latitude IS NOT NULL ORDER BY ' . distanceSql(DEFAULT_LAT, DEFAULT_LNG) . ' LIMIT 4');
+$result = mysqli_query($conn, 'SELECT s.* FROM shops s WHERE ' . SHOP_LIVE_SQL . ' ORDER BY ' . distanceSql(DEFAULT_LAT, DEFAULT_LNG) . ' LIMIT 4');
 $shops = [];
 while ($shop = mysqli_fetch_assoc($result)) {
     $shop = addShopInfo($shop, DEFAULT_LAT, DEFAULT_LNG);
@@ -14,7 +14,7 @@ while ($shop = mysqli_fetch_assoc($result)) {
 }
 
 // How many shops there are, for the numbers under the heading
-$shopCount = mysqli_fetch_row(mysqli_query($conn, 'SELECT COUNT(*) FROM shops WHERE latitude IS NOT NULL'))[0];
+$shopCount = mysqli_fetch_row(mysqli_query($conn, 'SELECT COUNT(*) FROM shops s WHERE ' . SHOP_LIVE_SQL))[0];
 ?>
 <!DOCTYPE html>
 <html lang="en">

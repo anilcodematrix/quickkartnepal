@@ -83,8 +83,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $leadDays = (int) $values['lead_days'];
 
             if ($shop) {
-                $stmt = mysqli_prepare($conn, 'UPDATE shops SET name = ?, name_np = ?, address = ?, phone = ?, latitude = ?, longitude = ?,
-                                               delivery_km = ?, open_time = ?, close_time = ?, lead_days = ? WHERE shop_id = ?');
+                // A shop QuickKart did not approve goes back to be checked again when it is saved
+                $stmt = mysqli_prepare($conn, "UPDATE shops SET name = ?, name_np = ?, address = ?, phone = ?, latitude = ?, longitude = ?,
+                                               delivery_km = ?, open_time = ?, close_time = ?, lead_days = ?,
+                                               admin_note = IF(status = 'rejected', NULL, admin_note), status = IF(status = 'rejected', 'waiting', status)
+                                               WHERE shop_id = ?");
                 mysqli_stmt_bind_param($stmt, 'ssssddissii', $values['name'], $nameNp, $values['address'], $values['phone'], $lat, $lng,
                                        $km, $values['open_time'], $values['close_time'], $leadDays, $shop['shop_id']);
                 mysqli_stmt_execute($stmt);
@@ -96,7 +99,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     mysqli_stmt_execute($stmt);
                 }
 
-                flash('Shop details saved.');
+                flash($shop['status'] === 'rejected' ? 'Saved and sent to QuickKart to check again.' : 'Shop details saved.');
                 header('Location: shop.php');
             } else {
                 $stmt = mysqli_prepare($conn, 'INSERT INTO shops (user_id, name, name_np, address, phone, latitude, longitude, delivery_km, open_time, close_time, lead_days, photo)
@@ -105,7 +108,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                        $km, $values['open_time'], $values['close_time'], $leadDays, $photo);
                 mysqli_stmt_execute($stmt);
 
-                flash('Your shop is ready! Now add the products you sell.');
+                flash('Your shop is made! QuickKart will check it before customers can see it. Add the products you sell meanwhile.');
                 header('Location: products.php');
             }
             exit;
@@ -147,6 +150,8 @@ $pickKmInput = 'delivery_km';
         </header>
 
         <?= showFlash() ?>
+
+        <?php include __DIR__ . '/../includes/shop-status.php'; ?>
 
         <?php if ($shop && $shop['latitude'] === null): ?>
             <p class="msg error">Customers can't see your shop yet. Put it on the map below and press "Save details".</p>

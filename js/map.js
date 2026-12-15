@@ -151,7 +151,7 @@
     }
 
     // ---------- 2. Show spots ----------
-    // data-points: a list of {lat, lng, letter, label, link}.
+    // data-points: a list of {lat, lng, letter, label, link}. Letter S, H or R is a pin; "dot" is a small red dot.
     // data-line="1": draw a dashed line through the spots in order (the trip).
     function showSpots(box) {
         var points = JSON.parse(box.dataset.points);
@@ -163,6 +163,14 @@
         var spots = [];
 
         points.forEach(function (point) {
+            // letter "dot": a see-through red dot (many dots in one place look darker: where orders come from)
+            if (point.letter === 'dot') {
+                L.circleMarker([point.lat, point.lng], { radius: 8, stroke: false, fillColor: '#DC143C', fillOpacity: 0.3 })
+                    .addTo(map).bindTooltip(point.label);
+                spots.push([point.lat, point.lng]);
+                return;
+            }
+
             var marker = L.marker([point.lat, point.lng], { icon: pin(point.letter) }).addTo(map);
 
             // The label is made with textContent, so a shop name can't add HTML to the page

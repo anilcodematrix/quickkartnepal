@@ -2471,3 +2471,428 @@
         grid-template-columns: repeat(4, 50px);
     }
 }
+
+/* ---------- Admin pages ---------- */
+
+/* A small heading in the green menu, like "Platform" */
+.side-heading {
+    margin: 12px 12px 2px;
+    color: #86EFAC;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+/* The admin menu is long: it scrolls by itself on short screens */
+.panel-page .side-menu {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.need-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid #F1F3EF;
+    color: #073B1F;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.need-row:last-child {
+    border-bottom: 0;
+}
+
+.need-row span {
+    color: #12803F;
+}
+
+.need-banner {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 16px;
+    border: 1px solid #FDE68A;
+    background: #FFFBEB;
+    color: #92400E;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.health-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 0 0 12px;
+}
+
+.health-row span:last-child {
+    display: grid;
+}
+
+.health-row small {
+    color: #6B7280;
+}
+
+.health-dot {
+    flex-shrink: 0;
+    width: 10px;
+    height: 10px;
+    margin-top: 5px;
+    border-radius: 50%;
+    background: #22C55E;
+}
+
+.health-row.warn .health-dot {
+    background: #F59E0B;
+}
+
+/* A photo and a name side by side in a table */
+.who-cell {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.who-cell > span {
+    display: grid;
+}
+
+.stat-link {
+    color: inherit;
+    text-decoration: none;
+}
+
+.stat-link:hover {
+    border-color: #12803F;
+}
+
+.table tr.row-blocked td {
+    background: #FFF7F7;
+}
+
+.table tr.selected td {
+    background: #F0FDF4;
+}
+
+.danger-link {
+    color: #9F1239;
+}
+
+.review-card {
+    margin-bottom: 16px;
+}
+
+.review-card.flagged {
+    border-left: 4px solid #DC143C;
+}
+
+.flag-reasons {
+    margin: 10px 0 0;
+    color: #9F1239;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.review-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+.review-actions .btn {
+    padding: 7px 14px;
+    font-size: 14px;
+}
+
+.plain-list {
+    margin: 0 0 12px;
+    padding-left: 18px;
+    line-height: 1.6;
+}
+
+.coupon-code {
+    font-family: Consolas, monospace;
+    letter-spacing: 1px;
+}
+
+.coupon-new input[type="date"],
+.coupon-new input[type="number"] {
+    width: 100%;
+}
+
+.report-dates {
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.report-dates label {
+    font-weight: 600;
+}
+
+.report-dates .btn {
+    padding: 8px 12px;
+    font-size: 14px;
+}
+
+.report-dates .btn.active {
+    border-color: #073B1F;
+    background: #073B1F;
+    color: #fff;
+}
+
+.report-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 16px;
+    margin-top: 16px;
+}
+
+.report-grid .box + .box {
+    margin-top: 0;
+}
+
+.pager {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    margin-top: 16px;
+}
+
+.settings-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 4px 16px;
+}
+
+.settings-grid small {
+    display: block;
+    margin-top: 4px;
+}
+
+.unit-input {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.unit-input span {
+    flex-shrink: 0;
+    color: #6B7280;
+    font-size: 14px;
+}
+
+.settings-form .btn {
+    margin-top: 20px;
+}
+
+.approve-panel .map {
+    margin-bottom: 12px;
+}
+
+/* ---------- The shop's approval steps (vendor pages) ---------- */
+
+.shop-status {
+    margin-bottom: 16px;
+}
+
+.shop-status.waiting {
+    border: 1px solid #FDE68A;
+    background: #FFFBEB;
+}
+
+.status-steps {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin: 12px 0 8px;
+    padding: 0;
+    list-style: none;
+    counter-reset: step;
+}
+
+.status-steps li {
+    padding-top: 30px;
+    position: relative;
+    color: #6B7280;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: center;
+    counter-increment: step;
+}
+
+.status-steps li::before {
+    content: counter(step);
+    position: absolute;
+    top: 0;
+    left: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    margin-left: -12px;
+    border: 2px solid #D1D5DB;
+    border-radius: 50%;
+    background: #fff;
+    font-size: 12px;
+}
+
+.status-steps li.done {
+    color: #12803F;
+}
+
+.status-steps li.done::before {
+    content: "✓";
+    border-color: #12803F;
+    background: #12803F;
+    color: #fff;
+}
+
+.status-steps li.current {
+    color: #92400E;
+}
+
+.status-steps li.current::before {
+    border-color: #F59E0B;
+    background: #F59E0B;
+    color: #fff;
+}
+
+@media (max-width: 800px) {
+    /* The menu is one row that scrolls sideways: no headings, and it does not scroll down */
+    .side-heading {
+        display: none;
+    }
+
+    .panel-page .side-menu {
+        flex: none;
+        overflow-y: visible;
+    }
+
+    .status-steps {
+        grid-template-columns: repeat(2, 1fr);
+        row-gap: 12px;
+    }
+}
+
+/* A short order row for a narrow column (admin overview) */
+.mini-order {
+    display: grid;
+    gap: 2px;
+    padding: 10px 0;
+    border-bottom: 1px solid #F1F3EF;
+    color: inherit;
+    font-size: 14px;
+    text-decoration: none;
+}
+
+.mini-order:last-child {
+    border-bottom: 0;
+}
+
+.mini-order-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+/* In the narrow right column the buttons go one under the other */
+.approve-panel .approve-buttons {
+    flex-direction: column;
+    align-items: stretch;
+    margin-top: 14px;
+}
+
+.approve-panel .reject-form {
+    flex-direction: column;
+}
+
+.approve-panel .reject-form input {
+    min-width: 0;
+}
+
+.settings-form h2.form-section:first-of-type {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+}
+
+/* "Code for order #248" on the rider's delivery page */
+.code-form .code-label {
+    font-size: 17px;
+}
+
+/* ---------- Giving a job back (rider job card) ---------- */
+
+.cancel-job {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid #F1F3EF;
+}
+
+.cancel-job summary {
+    color: #9F1239;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.cancel-job form {
+    display: grid;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.cancel-job .note {
+    margin: 0;
+}
+
+.cancel-reason {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border: 1px solid #E5E7EB;
+    border-radius: 10px;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+.cancel-reason:has(input:checked) {
+    border-color: #DC143C;
+    background: #FFF1F2;
+}
+
+.cancel-note {
+    margin-top: 14px;
+}
+
+/* Chat: a message from a rider who gave the job back */
+.bubble.old {
+    background: #F3F4F6;
+    color: #4B5563;
+}
+
+.bubble-who {
+    display: block;
+    margin-bottom: 2px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+/* Admin users: "Not verified" with a button, under the email */
+.verify-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 4px;
+}
