@@ -72,14 +72,14 @@ $email = $google['email'];
 $name = mb_substr($google['name'] ?? $email, 0, 100);
 
 // 3. Have they used Google here before?
-$stmt = mysqli_prepare($conn, 'SELECT user_id, name, role FROM users WHERE google_id = ?');
+$stmt = mysqli_prepare($conn, 'SELECT user_id, name, role, blocked_at FROM users WHERE google_id = ?');
 mysqli_stmt_bind_param($stmt, 's', $googleId);
 mysqli_stmt_execute($stmt);
 $user = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
 
 if (!$user) {
     // 4. Is this email already registered?
-    $stmt = mysqli_prepare($conn, 'SELECT user_id, name, role, google_id FROM users WHERE email = ?');
+    $stmt = mysqli_prepare($conn, 'SELECT user_id, name, role, google_id, blocked_at FROM users WHERE email = ?');
     mysqli_stmt_bind_param($stmt, 's', $email);
     mysqli_stmt_execute($stmt);
     $user = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
@@ -96,7 +96,8 @@ if (!$user) {
         }
 
         // Connect Google to their account
-        $stmt = mysqli_prepare($conn, 'UPDATE users SET google_id = ? WHERE user_id = ?');
+        // Signing in with Google also shows the email is theirs, so it counts as verified
+        $stmt = mysqli_prepare($conn, 'UPDATE users SET google_id = ?, email_verified_at = COALESCE(email_verified_at, NOW()), verify_code_hash = NULL WHERE user_id = ?');
         mysqli_stmt_bind_param($stmt, 'si', $googleId, $user['user_id']);
         mysqli_stmt_execute($stmt);
     } else {
@@ -113,11 +114,17 @@ if (!$user) {
     }
 }
 
+// A blocked account can't log in
+if ($user['blocked_at'] !== null) {
+    googleFailed('This account is blocked. Please contact QuickKart if you think this is a mistake.');
+}
+
 // 6. Log them in
 session_regenerate_id(true);
 $_SESSION['user_id'] = $user['user_id'];
 $_SESSION['name'] = $user['name'];
 $_SESSION['role'] = $user['role'];
 
-header('Location: dashboard.php');
+$next = loginNext();
+header('Location: ' . ($next ?: 'dashboard.php'));
 exit;

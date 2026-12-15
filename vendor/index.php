@@ -100,9 +100,9 @@ $firstName = explode(' ', $user['name'])[0];
     <!-- Load the page again every minute, to show new orders -->
     <meta http-equiv="refresh" content="60">
     <title>Dashboard - QuickKart Nepal</title>
-    <link rel="stylesheet" href="<?= BASE_URL ?>css/home.css">
-    <link rel="stylesheet" href="<?= BASE_URL ?>css/customer.css">
-    <link rel="stylesheet" href="<?= BASE_URL ?>css/panel.css">
+    <link rel="stylesheet" href="<?= asset('css/home.css') ?>">
+    <link rel="stylesheet" href="<?= asset('css/customer.css') ?>">
+    <link rel="stylesheet" href="<?= asset('css/panel.css') ?>">
 </head>
 <body class="panel-page">
 <div class="panel-layout">
@@ -118,12 +118,18 @@ $firstName = explode(' ', $user['name'])[0];
             <form method="post" action="shop.php" class="open-toggle">
                 <?= tokenField() ?>
                 <input type="hidden" name="back" value="index.php">
-                <?= $shop['is_open'] ? '<span class="status status-green">Open</span>' : '<span class="status status-red">Closed</span>' ?>
+                <?= shopOpenNow($shop) ? '<span class="status status-green">Open · ' . shopHours($shop) . '</span>' : '<span class="status status-red">' . closedText($shop) . '</span>' ?>
                 <button type="submit" name="action" value="toggle" class="btn btn-outline"><?= $shop['is_open'] ? 'Close shop' : 'Open shop' ?></button>
             </form>
         </header>
 
         <?= showFlash() ?>
+
+        <?php include __DIR__ . '/../includes/shop-status.php'; ?>
+
+        <?php if ($shop['latitude'] === null): ?>
+            <p class="msg error">Customers can't see your shop yet, because it is not on the map. <a href="shop.php">Put your shop on the map</a></p>
+        <?php endif; ?>
 
         <?php if ($productCount == 0): ?>
             <p class="msg error">You have no products yet, so customers can't order from you. <a href="products.php">Add your first product</a></p>
@@ -222,13 +228,12 @@ $firstName = explode(' ', $user['name'])[0];
                         </span>
                         <?php if (expiryStatus($product)): ?>
                             <?= expiryLabel($product) ?>
+                            <a href="products.php?stock=<?= $product['product_id'] ?>#add-stock" class="btn btn-outline">See batches</a>
                             <a href="products.php?edit=<?= $product['product_id'] ?>#product-form" class="btn btn-outline">Lower price</a>
-                        <?php elseif (!inStock($product)): ?>
-                            <span class="status status-red">Out of stock</span>
-                            <a href="products.php?edit=<?= $product['product_id'] ?>#product-form" class="btn btn-outline">Add stock</a>
                         <?php else: ?>
-                            <span class="status status-yellow"><?= stockText($product) ?> left</span>
-                            <a href="products.php?edit=<?= $product['product_id'] ?>#product-form" class="btn btn-outline">Add stock</a>
+                            <?= inStock($product) ? '<span class="status status-yellow">' . stockText($product) . ' left</span>' : '<span class="status status-red">Out of stock</span>' ?>
+                            <a href="forecast.php?product_id=<?= $product['product_id'] ?>" class="btn btn-outline">How much to order</a>
+                            <a href="products.php?stock=<?= $product['product_id'] ?>#add-stock" class="btn btn-outline">Add stock</a>
                         <?php endif; ?>
                     </div>
                 <?php endforeach; ?>
@@ -237,6 +242,6 @@ $firstName = explode(' ', $user['name'])[0];
     </main>
 
 </div>
-<script src="<?= BASE_URL ?>js/charts.js"></script>
+<script src="<?= asset('js/charts.js') ?>"></script>
 </body>
 </html>

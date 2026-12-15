@@ -1,15 +1,12 @@
 <?php
 // One shop card. Used on the home page and the customer dashboard.
-// Needs $shop (a row from the shops table) and $i (its place in the list).
+// Needs $shop (a row from the shops table, with distance, too_far and open_now from addShopInfo())
+// and $i (its place in the list).
 $colours = ['green-bg', 'yellow-bg', 'blue-bg', 'purple-bg'];
 $words = explode(' ', $shop['name']);
 $initials = strtoupper(substr($words[0], 0, 1) . substr($words[1] ?? '', 0, 1));
-
-// Rough delivery time: about 15 minutes to pack the order, then about 6 minutes for each km.
-// Only a guess until real riders are added.
-$minutes = round(15 + $shop['distance_km'] * 6);
 ?>
-<a href="<?= BASE_URL ?>customer/shop.php?id=<?= $shop['shop_id'] ?>" class="shop">
+<a href="<?= BASE_URL ?>customer/shop.php?id=<?= $shop['shop_id'] ?>" class="shop <?= $shop['too_far'] ? 'far' : '' ?>">
     <?php if ($shop['photo'] && file_exists(dirname(__DIR__) . '/' . $shop['photo'])): ?>
         <img src="<?= BASE_URL . htmlspecialchars($shop['photo']) ?>" alt="<?= htmlspecialchars($shop['name']) ?>" class="shop-photo">
     <?php else: ?>
@@ -21,12 +18,14 @@ $minutes = round(15 + $shop['distance_km'] * 6);
         <p class="np"><?= htmlspecialchars($shop['name_np'] ?? '') ?></p>
 
         <p class="shop-meta">
-            <?php if (!$shop['is_open']): ?>
-                <span class="meta-closed">Closed now</span>
+            <?php if (!$shop['open_now']): ?>
+                <span class="meta-closed"><?= closedText($shop) ?></span>
             <?php endif; ?>
-            <?php if ($shop['distance_km'] !== null): ?>
-                <span class="meta-km"><?= $shop['distance_km'] ?> km away</span>
-                <span class="meta-time">About <?= $minutes ?> min</span>
+            <span class="meta-km"><?= kmText($shop['distance']) ?> away</span>
+            <?php if ($shop['too_far']): ?>
+                <span class="meta-closed">Too far to deliver to you</span>
+            <?php else: ?>
+                <span class="meta-time">About <?= deliveryMinutes($shop['distance']) ?> min</span>
             <?php endif; ?>
         </p>
     </div>

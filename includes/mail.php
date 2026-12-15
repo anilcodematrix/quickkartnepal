@@ -29,7 +29,19 @@ function emailPart($type, $content)
 // email apps show the HTML one and use the plain one if they cannot show HTML.
 function sendMail($to, $subject, $text, $html = '')
 {
-    if (!mailIsSetUp() || !filter_var($to, FILTER_VALIDATE_EMAIL)) {
+    if (!filter_var($to, FILTER_VALIDATE_EMAIL)) {
+        return false;
+    }
+
+    // Test addresses (example.com, anything ending in .test ...) can never get email.
+    // Nothing is sent to them; the log just notes it, so testing does not send mail from your Gmail.
+    $toDomain = strtolower(substr(strrchr($to, '@'), 1));
+    if (in_array($toDomain, ['example.com', 'example.org', 'example.net']) || preg_match('/\.(test|example|invalid|localhost)$/', $toDomain)) {
+        error_log('QuickKart: email to test address ' . $to . ' not sent: ' . $subject);
+        return true;
+    }
+
+    if (!mailIsSetUp()) {
         return false;
     }
 

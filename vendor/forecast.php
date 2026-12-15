@@ -35,7 +35,8 @@ $products = mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
 $productId = (int) ($_POST['product_id'] ?? $_GET['product_id'] ?? ($products[0]['product_id'] ?? 0));
 $days = (int) ($_POST['days'] ?? $_GET['days'] ?? 7);
 $days = in_array($days, [7, 14, 30]) ? $days : 7;
-$leadTime = (int) ($_POST['lead'] ?? $_GET['lead'] ?? 2);
+// Days the supplier takes: the shop's setting (on "My shop"), or what the vendor chose here
+$leadTime = (int) ($_POST['lead'] ?? $_GET['lead'] ?? $shop['lead_days']);
 $leadTime = max(1, min(7, $leadTime));
 
 $product = null;
@@ -144,9 +145,9 @@ $menu = vendorMenu($conn, $shop);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Demand forecast - QuickKart Nepal</title>
-    <link rel="stylesheet" href="<?= BASE_URL ?>css/home.css">
-    <link rel="stylesheet" href="<?= BASE_URL ?>css/customer.css">
-    <link rel="stylesheet" href="<?= BASE_URL ?>css/panel.css">
+    <link rel="stylesheet" href="<?= asset('css/home.css') ?>">
+    <link rel="stylesheet" href="<?= asset('css/customer.css') ?>">
+    <link rel="stylesheet" href="<?= asset('css/panel.css') ?>">
 </head>
 <body class="panel-page">
 <div class="panel-layout">
@@ -289,6 +290,6 @@ $menu = vendorMenu($conn, $shop);
     </main>
 
 </div>
-<script src="<?= BASE_URL ?>js/charts.js"></script>
+<script src="<?= asset('js/charts.js') ?>"></script>
 </body>
 </html>

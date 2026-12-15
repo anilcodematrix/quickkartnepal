@@ -37,7 +37,8 @@ if ($user && $_SERVER['REQUEST_METHOD'] === 'POST') {
         // Save the new password and remove the code, so the link cannot be used again
         $newHash = password_hash($new, PASSWORD_DEFAULT);
 
-        $stmt = mysqli_prepare($conn, 'UPDATE users SET password = ?, reset_code_hash = NULL, reset_expires = NULL WHERE user_id = ?');
+        $stmt = mysqli_prepare($conn, 'UPDATE users SET password = ?, reset_code_hash = NULL, reset_expires = NULL,
+                                       email_verified_at = COALESCE(email_verified_at, NOW()), verify_code_hash = NULL WHERE user_id = ?');
         mysqli_stmt_bind_param($stmt, 'si', $newHash, $user['user_id']);
         mysqli_stmt_execute($stmt);
 
@@ -55,8 +56,8 @@ if ($user && $_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Choose a new password - QuickKart Nepal</title>
-    <link rel="stylesheet" href="<?= BASE_URL ?>css/auth.css">
-    <link rel="stylesheet" href="<?= BASE_URL ?>css/scene.css">
+    <link rel="stylesheet" href="<?= asset('css/auth.css') ?>">
+    <link rel="stylesheet" href="<?= asset('css/scene.css') ?>">
 </head>
 <body>
     <div class="auth-page">
@@ -93,7 +94,7 @@ if ($user && $_SERVER['REQUEST_METHOD'] === 'POST') {
             </div>
         </main>
     </div>
-    <script src="<?= BASE_URL ?>js/password.js"></script>
-    <script src="<?= BASE_URL ?>js/scene.js"></script>
+    <script src="<?= asset('js/password.js') ?>"></script>
+    <script src="<?= asset('js/scene.js') ?>"></script>
 </body>
 </html>

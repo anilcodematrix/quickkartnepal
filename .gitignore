@@ -16,3 +16,6 @@ uploads/products/*
 !uploads/products/.gitkeep
 uploads/shops/*
 !uploads/shops/.gitkeep
+# Riders' document photos (private). The .htaccess file stops the browser opening them.
+uploads/riders/*
+!uploads/riders/.htaccess

@@ -1,463 +1,346 @@
 <?php
-// Admin console, in tabs: Overview, Orders, Users, Shops and Payouts.
+// Admin overview: QuickKart in the last 30 days, a chart, where orders come from, orders waiting for a rider
+// (with Give job), what needs the admin, and a health check of the system.
+// The other admin pages are in this folder: orders, approvals, riders, shops, users, reviews,
+// coupons, payouts, reports, audit and settings.
 require __DIR__ . '/../includes/db.php';
 require __DIR__ . '/../includes/helpers.php';
+require __DIR__ . '/../includes/admin.php';
+require __DIR__ . '/../includes/charts.php';
 
 $user = requireRole($conn, 'admin');
 
-// Payouts: every week (Sunday to Saturday) QuickKart pays each shop for its delivered orders, minus commission.
-// Only finished weeks can be paid, so no new order can still come into a paid week.
-$thisWeek = weekStart('today');
-$week = weekStartSql('o.delivered_at');
-$payoutFrom = "FROM order_shops os
-               JOIN orders o ON o.order_id = os.order_id
-               JOIN shops s ON s.shop_id = os.shop_id
-               LEFT JOIN users u ON u.user_id = s.user_id
-               LEFT JOIN payouts p ON p.shop_id = os.shop_id AND p.week_start = $week
-               WHERE os.status = 'ready' AND o.status = 'delivered' AND p.payout_id IS NULL AND $week < ?";
-
-// ---------- Mark a shop's week as paid ----------
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'paid') {
-    $shopId = (int) ($_POST['shop_id'] ?? 0);
-    $weekStart = $_POST['week_start'] ?? '';
-    $validWeek = preg_match('/^\d{4}-\d{2}-\d{2}$/', $weekStart) && weekStart($weekStart) === $weekStart;
-
-    // Work out the amount again here, so the page can't send a wrong number
-    $stmt = mysqli_prepare($conn, "SELECT COALESCE(SUM(os.subtotal - os.commission), 0) $payoutFrom AND os.shop_id = ? AND $week = ?");
-    mysqli_stmt_bind_param($stmt, 'sis', $thisWeek, $shopId, $weekStart);
-    mysqli_stmt_execute($stmt);
-    $amount = (int) mysqli_fetch_row(mysqli_stmt_get_result($stmt))[0];
-
-    if (!tokenOk()) {
-        flash('Please try again.', 'error');
-    } elseif (!$validWeek || $amount <= 0) {
-        flash('There is nothing to pay for that week. It may be paid already.', 'error');
-    } else {
-        $stmt = mysqli_prepare($conn, 'INSERT IGNORE INTO payouts (shop_id, week_start, amount) VALUES (?, ?, ?)');
-        mysqli_stmt_bind_param($stmt, 'isi', $shopId, $weekStart, $amount);
-        mysqli_stmt_execute($stmt);
-        flash('Marked as paid: ' . money($amount) . ' for ' . weekLabel($weekStart) . '.');
-    }
-
-    header('Location: index.php?tab=payouts');
+// Old links (index.php?tab=riders) go to the page that has that part now
+$oldTabs = ['orders' => 'orders.php', 'users' => 'users.php', 'shops' => 'shops.php', 'riders' => 'riders.php', 'payouts' => 'payouts.php'];
+if (isset($oldTabs[$_GET['tab'] ?? ''])) {
+    header('Location: ' . $oldTabs[$_GET['tab']]);
     exit;
 }
 
-// ---------- Give a shop to a vendor ----------
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'owner') {
-    $shopId = (int) ($_POST['shop_id'] ?? 0);
-    $ownerId = (int) ($_POST['user_id'] ?? 0);
+// Keep job offers moving (an offer that ran out goes to the next rider)
+sendOffers($conn);
 
-    // The new owner must be a vendor with no other shop
-    $stmt = mysqli_prepare($conn, "SELECT name FROM users WHERE user_id = ? AND role = 'vendor'
-                                   AND user_id NOT IN (SELECT user_id FROM shops WHERE user_id IS NOT NULL AND shop_id != ?)");
-    mysqli_stmt_bind_param($stmt, 'ii', $ownerId, $shopId);
+// ---------- Give a waiting order to a rider by hand ----------
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'assign') {
+    $orderId = (int) ($_POST['order_id'] ?? 0);
+    $riderId = (int) ($_POST['user_id'] ?? 0);
+
+    // The rider must be approved, not blocked, and not on another delivery
+    $stmt = mysqli_prepare($conn, "SELECT u.name FROM riders r JOIN users u ON u.user_id = r.user_id
+                                   WHERE r.user_id = ? AND r.status = 'approved' AND u.blocked_at IS NULL
+                                     AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.rider_id = r.user_id AND o." . ACTIVE_JOB_SQL . ")");
+    mysqli_stmt_bind_param($stmt, 'i', $riderId);
     mysqli_stmt_execute($stmt);
-    $vendor = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
+    $rider = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
 
     if (!tokenOk()) {
         flash('Please try again.', 'error');
-    } elseif ($ownerId !== 0 && !$vendor) {
-        flash('Please choose a vendor who has no other shop.', 'error');
+    } elseif (!$rider) {
+        flash('Please choose an approved rider who is not on another delivery.', 'error');
+    } elseif (giveJob($conn, $orderId, $riderId)) {
+        sendOffers($conn);   // an offer that was waiting for this order is closed
+        auditLog($conn, $user['user_id'], 'job given', 'Order #' . $orderId . ' given to rider ' . $rider['name']);
+        flash('Order #' . $orderId . ' is now ' . $rider['name'] . "'s job. It shows on their Jobs page.");
     } else {
-        $owner = $ownerId === 0 ? null : $ownerId;
-        $stmt = mysqli_prepare($conn, 'UPDATE shops SET user_id = ? WHERE shop_id = ?');
-        mysqli_stmt_bind_param($stmt, 'ii', $owner, $shopId);
-        mysqli_stmt_execute($stmt);
-
-        flash($vendor ? 'The shop now belongs to ' . $vendor['name'] . '.' : 'The shop has no owner now.');
+        flash('That order does not need a rider any more.', 'error');
     }
 
-    header('Location: index.php?tab=shops');
+    header('Location: ' . backTo($_POST['back'] ?? '', 'index.php'));
     exit;
 }
 
-$tabs = ['overview' => 'Overview', 'orders' => 'Orders', 'users' => 'Users', 'shops' => 'Shops', 'payouts' => 'Payouts'];
-$tab = isset($tabs[$_GET['tab'] ?? '']) ? $_GET['tab'] : 'overview';
+// ---------- The last 30 days ----------
+$from = date('Y-m-d', strtotime('-29 days'));
 
-// Weeks that are finished but not paid yet, one row per shop and week (oldest first)
-$stmt = mysqli_prepare($conn, "SELECT os.shop_id, s.name AS shop, u.name AS owner, $week AS week_start, COUNT(*) AS orders,
-                                      SUM(os.subtotal) AS gross, SUM(os.commission) AS commission, SUM(os.subtotal - os.commission) AS net
-                               $payoutFrom
-                               GROUP BY os.shop_id, s.name, u.name, $week
-                               ORDER BY week_start, s.name");
-mysqli_stmt_bind_param($stmt, 's', $thisWeek);
+$stmt = mysqli_prepare($conn, "SELECT COUNT(*) AS orders, COALESCE(SUM(subtotal), 0) AS sales, COALESCE(SUM(delivery_fee), 0) AS fees,
+                                      COALESCE(SUM(discount), 0) AS discounts, COALESCE(SUM(rider_earning), 0) AS rider_pay,
+                                      AVG(TIMESTAMPDIFF(MINUTE, created_at, delivered_at)) AS minutes
+                               FROM orders WHERE status = 'delivered' AND delivered_at >= ?");
+mysqli_stmt_bind_param($stmt, 's', $from);
 mysqli_stmt_execute($stmt);
-$unpaidWeeks = mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
+$month = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
 
-// Red numbers in the menu
-$waitingForRider = mysqli_fetch_row(mysqli_query($conn, "SELECT COUNT(*) FROM orders WHERE rider_id IS NULL AND status IN ('preparing', 'ready')"))[0];
-$shopsWithoutOwner = mysqli_fetch_row(mysqli_query($conn, 'SELECT COUNT(*) FROM shops WHERE user_id IS NULL'))[0];
+$stmt = mysqli_prepare($conn, "SELECT COALESCE(SUM(os.commission), 0) FROM order_shops os JOIN orders o ON o.order_id = os.order_id
+                               WHERE o.status = 'delivered' AND os.status = 'ready' AND o.delivered_at >= ?");
+mysqli_stmt_bind_param($stmt, 's', $from);
+mysqli_stmt_execute($stmt);
+$commission = (int) mysqli_fetch_row(mysqli_stmt_get_result($stmt))[0];
 
-$menu = [
-    ['admin/index.php?tab=overview', 'Overview', 0],
-    ['admin/index.php?tab=orders', 'Orders', $waitingForRider],
-    ['admin/index.php?tab=users', 'Users', 0],
-    ['admin/index.php?tab=shops', 'Shops', $shopsWithoutOwner],
-    ['admin/index.php?tab=payouts', 'Payouts', count($unpaidWeeks)],
-];
-$page = 'admin/index.php?tab=' . $tab;
-$roleLabel = 'Admin console';
+// QuickKart keeps the commission and the delivery fees, and pays the riders and the coupons
+$keeps = $commission + $month['fees'] - $month['discounts'] - $month['rider_pay'];
 
-$orderSql = "SELECT o.order_id, o.status, o.total, o.created_at, u.name AS customer, r.name AS rider,
-                    (SELECT COUNT(*) FROM order_shops os WHERE os.order_id = o.order_id) AS shops
-             FROM orders o JOIN users u ON u.user_id = o.user_id LEFT JOIN users r ON r.user_id = o.rider_id";
+$stmt = mysqli_prepare($conn, "SELECT
+    (SELECT COUNT(*) FROM shops WHERE status = 'approved') AS shops,
+    (SELECT COUNT(DISTINCT os.shop_id) FROM order_shops os JOIN orders o ON o.order_id = os.order_id WHERE o.created_at >= ?) AS active_shops,
+    (SELECT COUNT(*) FROM riders WHERE status = 'approved') AS riders,
+    (SELECT COUNT(*) FROM riders WHERE status = 'approved' AND is_online = 1) AS riders_online,
+    (SELECT COUNT(*) FROM orders WHERE " . ACTIVE_JOB_SQL . ") AS active_orders,
+    (SELECT COUNT(*) FROM orders WHERE DATE(created_at) = CURDATE()) AS orders_today");
+mysqli_stmt_bind_param($stmt, 's', $from);
+mysqli_stmt_execute($stmt);
+$counts = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
 
-// ---------- Overview ----------
-if ($tab === 'overview') {
-    $stats = mysqli_fetch_assoc(mysqli_query($conn, "SELECT
-        (SELECT COALESCE(SUM(total), 0) FROM orders WHERE status = 'delivered') AS sales,
-        (SELECT COALESCE(SUM(os.commission), 0) FROM order_shops os JOIN orders o ON o.order_id = os.order_id
-         WHERE o.status = 'delivered' AND os.status = 'ready') AS commission,
-        (SELECT COUNT(*) FROM orders WHERE DATE(created_at) = CURDATE()) AS orders_today,
-        (SELECT COUNT(*) FROM orders WHERE status IN ('placed', 'preparing', 'ready', 'picked_up')) AS active,
-        (SELECT COUNT(*) FROM users WHERE role = 'customer') AS customers,
-        (SELECT COUNT(*) FROM users WHERE role = 'vendor') AS vendors,
-        (SELECT COUNT(*) FROM users WHERE role = 'rider') AS riders,
-        (SELECT COUNT(*) FROM shops) AS shop_count"));
-
-    $noRider = mysqli_fetch_all(mysqli_query($conn, "$orderSql WHERE o.rider_id IS NULL AND o.status IN ('preparing', 'ready') ORDER BY o.order_id"), MYSQLI_ASSOC);
-    $latest = mysqli_fetch_all(mysqli_query($conn, "$orderSql ORDER BY o.order_id DESC LIMIT 8"), MYSQLI_ASSOC);
+// ---------- Chart: sales and what QuickKart keeps, day by day (last 14 days) ----------
+$chartFrom = date('Y-m-d', strtotime('-13 days'));
+$daySales = [];
+$dayKeeps = [];
+$stmt = mysqli_prepare($conn, "SELECT DATE(delivered_at) AS day, SUM(subtotal) AS sales, SUM(delivery_fee - discount - COALESCE(rider_earning, 0)) AS keeps
+                               FROM orders WHERE status = 'delivered' AND delivered_at >= ? GROUP BY DATE(delivered_at)");
+mysqli_stmt_bind_param($stmt, 's', $chartFrom);
+mysqli_stmt_execute($stmt);
+foreach (mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC) as $row) {
+    $daySales[$row['day']] = (int) $row['sales'];
+    $dayKeeps[$row['day']] = (int) $row['keeps'];
+}
+$stmt = mysqli_prepare($conn, "SELECT DATE(o.delivered_at) AS day, SUM(os.commission) AS commission FROM order_shops os JOIN orders o ON o.order_id = os.order_id
+                               WHERE o.status = 'delivered' AND os.status = 'ready' AND o.delivered_at >= ? GROUP BY DATE(o.delivered_at)");
+mysqli_stmt_bind_param($stmt, 's', $chartFrom);
+mysqli_stmt_execute($stmt);
+foreach (mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC) as $row) {
+    $dayKeeps[$row['day']] = ($dayKeeps[$row['day']] ?? 0) + (int) $row['commission'];
+}
+$labels = [];
+$salesLine = [];
+$keepsLine = [];
+for ($day = $chartFrom; $day <= date('Y-m-d'); $day = date('Y-m-d', strtotime($day . ' +1 day'))) {
+    $labels[] = date('j M', strtotime($day));
+    $salesLine[] = $daySales[$day] ?? 0;
+    $keepsLine[] = $dayKeeps[$day] ?? 0;
 }
 
-// ---------- Orders ----------
-$statuses = ['placed', 'preparing', 'ready', 'picked_up', 'delivered', 'cancelled'];
-if ($tab === 'orders') {
-    $status = in_array($_GET['status'] ?? '', $statuses) ? $_GET['status'] : '';
+// ---------- Where orders come from (last 30 days), and the shops ----------
+$mapPoints = [];
+$stmt = mysqli_prepare($conn, 'SELECT order_id, latitude, longitude FROM orders WHERE latitude IS NOT NULL AND created_at >= ? ORDER BY order_id DESC LIMIT 400');
+mysqli_stmt_bind_param($stmt, 's', $from);
+mysqli_stmt_execute($stmt);
+foreach (mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC) as $row) {
+    $mapPoints[] = mapPoint($row['latitude'], $row['longitude'], 'dot', 'Order #' . $row['order_id']);
+}
+foreach (mysqli_fetch_all(mysqli_query($conn, 'SELECT s.name, s.latitude, s.longitude FROM shops s WHERE ' . SHOP_LIVE_SQL), MYSQLI_ASSOC) as $shop) {
+    $mapPoints[] = mapPoint($shop['latitude'], $shop['longitude'], 'S', $shop['name']);
+}
 
-    if ($status) {
-        $stmt = mysqli_prepare($conn, "$orderSql WHERE o.status = ? ORDER BY o.order_id DESC LIMIT 100");
-        mysqli_stmt_bind_param($stmt, 's', $status);
-        mysqli_stmt_execute($stmt);
-        $orders = mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
-    } else {
-        $orders = mysqli_fetch_all(mysqli_query($conn, "$orderSql ORDER BY o.order_id DESC LIMIT 100"), MYSQLI_ASSOC);
+// ---------- Orders waiting for a rider ----------
+$orderSql = "SELECT o.order_id, o.status, o.total, o.created_at, u.name AS customer,
+                    (SELECT COUNT(*) FROM order_shops os WHERE os.order_id = o.order_id AND os.status != 'rejected') AS shops
+             FROM orders o JOIN users u ON u.user_id = o.user_id";
+$noRider = mysqli_fetch_all(mysqli_query($conn, "$orderSql WHERE o.rider_id IS NULL AND o.status IN ('preparing', 'ready') ORDER BY o.order_id"), MYSQLI_ASSOC);
+
+// Who each waiting order has been offered to
+$offerInfo = [];
+$rows = mysqli_query($conn, "SELECT jo.order_id, COUNT(*) AS tries, MAX(IF(jo.status = 'waiting', u.name, NULL)) AS asking,
+                                    MAX(IF(jo.status = 'cancelled', CONCAT(u.name, ' gave it back: ', jo.reason), NULL)) AS gave_back
+                             FROM job_offers jo JOIN users u ON u.user_id = jo.user_id GROUP BY jo.order_id");
+foreach (mysqli_fetch_all($rows, MYSQLI_ASSOC) as $row) {
+    $offerInfo[$row['order_id']] = $row;
+}
+
+// Riders the admin can give a job to: approved, not blocked and not on a delivery (online ones first)
+$freeRiders = mysqli_fetch_all(mysqli_query($conn, "SELECT u.user_id, u.name, r.is_online FROM riders r JOIN users u ON u.user_id = r.user_id
+                                                    WHERE r.status = 'approved' AND u.blocked_at IS NULL
+                                                      AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.rider_id = r.user_id AND o." . ACTIVE_JOB_SQL . ")
+                                                    ORDER BY r.is_online DESC, u.name"), MYSQLI_ASSOC);
+
+$latest = mysqli_fetch_all(mysqli_query($conn, "$orderSql ORDER BY o.order_id DESC LIMIT 6"), MYSQLI_ASSOC);
+
+// ---------- What needs the admin ----------
+$needs = [];
+$approvals = (int) mysqli_fetch_row(mysqli_query($conn, "SELECT (SELECT COUNT(*) FROM shops WHERE status = 'waiting') + (SELECT COUNT(*) FROM riders WHERE status = 'waiting')"))[0];
+if ($approvals) {
+    $needs[] = ['approvals.php', $approvals . ($approvals == 1 ? ' shop or rider waits' : ' shops and riders wait') . ' for approval'];
+}
+$flagged = (int) mysqli_fetch_row(mysqli_query($conn, 'SELECT COUNT(*) FROM reviews rv WHERE rv.hidden_at IS NULL AND ' . flaggedReviewSql()))[0];
+if ($flagged) {
+    $needs[] = ['reviews.php', $flagged . ($flagged == 1 ? ' review is' : ' reviews are') . ' flagged'];
+}
+$unpaid = count(unpaidShopWeeks($conn));
+if ($unpaid) {
+    $needs[] = ['payouts.php', $unpaid . ($unpaid == 1 ? ' shop week' : ' shop weeks') . ' to pay'];
+}
+$unsettled = count(unsettledRiderWeeks($conn));
+if ($unsettled) {
+    $needs[] = ['riders.php', $unsettled . ($unsettled == 1 ? ' rider week' : ' rider weeks') . ' of cash to settle'];
+}
+$noOwner = (int) mysqli_fetch_row(mysqli_query($conn, 'SELECT COUNT(*) FROM shops WHERE user_id IS NULL'))[0];
+if ($noOwner) {
+    $needs[] = ['shops.php', $noOwner . ($noOwner == 1 ? ' shop has' : ' shops have') . ' no owner'];
+}
+
+// ---------- System health ----------
+// Each check: [fine or not, what it is, what we found]. Secrets are never shown, only whether they are set.
+function configSet($file, $constant)
+{
+    $path = __DIR__ . '/../config/' . $file;
+    if (!is_file($path)) {
+        return false;
+    }
+    require_once $path;
+    return defined($constant) && constant($constant) !== '';
+}
+$health = [];
+$health[] = [true, 'Database', 'Connected · MySQL ' . mysqli_get_server_info($conn)];
+$health[] = [version_compare(PHP_VERSION, '8.0', '>='), 'PHP', 'Version ' . PHP_VERSION];
+$google = configSet('google-config.php', 'GOOGLE_CLIENT_ID');
+$health[] = [$google, 'Sign in with Google', $google ? 'Keys are set' : 'Keys are missing (see README)'];
+$mail = configSet('mail-config.php', 'MAIL_PASSWORD');
+$health[] = [$mail, 'Forgot password emails', $mail ? 'Gmail app password is set' : 'Not set up (see README)'];
+$folders = [];
+foreach (['profile', 'shops', 'products', 'riders'] as $folder) {
+    if (!is_writable(__DIR__ . '/../uploads/' . $folder)) {
+        $folders[] = $folder;
     }
 }
+$health[] = [!$folders, 'Photo uploads', $folders ? 'Can\'t save in uploads/' . implode(', uploads/', $folders) : 'All upload folders can be written'];
+$lateOrders = (int) mysqli_fetch_row(mysqli_query($conn, "SELECT COUNT(*) FROM orders WHERE rider_id IS NULL AND status IN ('preparing', 'ready') AND created_at < NOW() - INTERVAL 20 MINUTE"))[0];
+$health[] = [$lateOrders === 0, 'Riders', $counts['riders_online'] . ' online now' . ($lateOrders ? ' · ' . $lateOrders . ' order(s) waiting over 20 min' : '')];
 
-// ---------- Users ----------
-$roles = ['customer', 'vendor', 'rider', 'admin'];
-if ($tab === 'users') {
-    $search = trim($_GET['q'] ?? '');
-    $role = in_array($_GET['role'] ?? '', $roles) ? $_GET['role'] : '';
-    $like = '%' . $search . '%';
-    $roleFilter = $role === '' ? '%' : $role;
-
-    $stmt = mysqli_prepare($conn, 'SELECT user_id, name, email, phone, role, google_id, created_at FROM users
-                                   WHERE (name LIKE ? OR email LIKE ? OR phone LIKE ?) AND role LIKE ?
-                                   ORDER BY user_id DESC LIMIT 200');
-    mysqli_stmt_bind_param($stmt, 'ssss', $like, $like, $like, $roleFilter);
-    mysqli_stmt_execute($stmt);
-    $users = mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
-}
-
-// ---------- Shops ----------
-if ($tab === 'shops') {
-    $shops = mysqli_fetch_all(mysqli_query($conn, 'SELECT s.*, u.name AS owner,
-                                                          (SELECT COUNT(*) FROM products p WHERE p.shop_id = s.shop_id) AS products,
-                                                          (SELECT COUNT(*) FROM order_shops os WHERE os.shop_id = s.shop_id) AS orders
-                                                   FROM shops s LEFT JOIN users u ON u.user_id = s.user_id ORDER BY s.name'), MYSQLI_ASSOC);
-
-    // Vendors who don't have a shop yet
-    $freeVendors = mysqli_fetch_all(mysqli_query($conn, "SELECT user_id, name, email FROM users
-                                                         WHERE role = 'vendor' AND user_id NOT IN (SELECT user_id FROM shops WHERE user_id IS NOT NULL)
-                                                         ORDER BY name"), MYSQLI_ASSOC);
-}
-
-// ---------- Payouts ----------
-if ($tab === 'payouts') {
-    $toPay = array_sum(array_column($unpaidWeeks, 'net'));
-    $paid = mysqli_fetch_all(mysqli_query($conn, 'SELECT p.*, s.name AS shop FROM payouts p JOIN shops s ON s.shop_id = p.shop_id
-                                                  ORDER BY p.paid_at DESC LIMIT 20'), MYSQLI_ASSOC);
-}
+$page = 'admin/index.php';
+$title = 'Overview';
+$subtitle = 'QuickKart Nepal at a glance · last 30 days · ' . date('l, j M Y');
+$hasMap = (bool) $mapPoints;
+$hasChart = true;
+include __DIR__ . '/../includes/admin-top.php';
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title><?= $tabs[$tab] ?> - Admin - QuickKart Nepal</title>
-    <link rel="stylesheet" href="<?= BASE_URL ?>css/home.css">
-    <link rel="stylesheet" href="<?= BASE_URL ?>css/customer.css">
-    <link rel="stylesheet" href="<?= BASE_URL ?>css/panel.css">
-</head>
-<body class="panel-page">
-<div class="panel-layout">
+        <div class="stat-grid five">
+            <div class="stat">
+                <span>Sales (GMV)</span>
+                <strong><?= money($month['sales']) ?></strong>
+                <small><?= $month['orders'] ?> delivered orders</small>
+            </div>
+            <div class="stat">
+                <span>QuickKart keeps</span>
+                <strong><?= money($keeps) ?></strong>
+                <small>Commission + delivery − riders − coupons</small>
+            </div>
+            <div class="stat">
+                <span>Active shops</span>
+                <strong><?= $counts['active_shops'] ?> / <?= $counts['shops'] ?></strong>
+                <small>Shops with orders</small>
+            </div>
+            <div class="stat">
+                <span>Riders online</span>
+                <strong><?= $counts['riders_online'] ?> / <?= $counts['riders'] ?></strong>
+                <small><?= $counts['active_orders'] ?> orders in progress now</small>
+            </div>
+            <div class="stat">
+                <span>Average delivery</span>
+                <strong><?= $month['minutes'] === null ? '—' : max(1, round($month['minutes'])) . ' min' ?></strong>
+                <small>From order to door</small>
+            </div>
+        </div>
 
-    <?php include __DIR__ . '/../includes/sidebar.php'; ?>
-
-    <main class="panel-main">
-        <header class="panel-top">
+        <div class="panel-grid">
             <div>
-                <h1><?= $tabs[$tab] ?></h1>
-                <p>
-                    <?php if ($tab === 'overview'): ?>QuickKart Nepal at a glance · <?= date('l, j M Y') ?>
-                    <?php elseif ($tab === 'orders'): ?>Every order on QuickKart. Click one to see it.
-                    <?php elseif ($tab === 'users'): ?>Customers, vendors, riders and admins.
-                    <?php elseif ($tab === 'shops'): ?>Kirana shops and who owns them.
-                    <?php else: ?>Weekly payments to shops for their delivered orders.
-                    <?php endif; ?>
-                </p>
-            </div>
-        </header>
+                <section class="box">
+                    <div class="box-head">
+                        <h2>Sales and what QuickKart keeps</h2>
+                        <a href="reports.php">Reports →</a>
+                    </div>
+                    <?php lineChart($labels, [['name' => 'Sales', 'values' => $salesLine], ['name' => 'QuickKart keeps', 'values' => $keepsLine]], 'money', 'Sales and what QuickKart keeps, last 14 days', 1000); ?>
+                </section>
 
-        <?= showFlash() ?>
-
-        <?php if ($tab === 'overview'): ?>
-            <div class="stat-grid">
-                <div class="stat">
-                    <span>Total sales</span>
-                    <strong><?= money($stats['sales']) ?></strong>
-                    <small>Delivered orders</small>
-                </div>
-                <div class="stat">
-                    <span>QuickKart earnings</span>
-                    <strong><?= money($stats['commission']) ?></strong>
-                    <small><?= COMMISSION_PERCENT ?>% commission</small>
-                </div>
-                <div class="stat">
-                    <span>Orders today</span>
-                    <strong><?= $stats['orders_today'] ?></strong>
-                    <small><?= $stats['active'] ?> active now</small>
-                </div>
-                <div class="stat">
-                    <span>People</span>
-                    <strong><?= $stats['customers'] ?></strong>
-                    <small>customers · <?= $stats['vendors'] ?> vendors · <?= $stats['riders'] ?> riders</small>
-                </div>
-            </div>
-
-            <div class="panel-grid">
                 <section class="box">
                     <div class="box-head">
                         <h2>Waiting for a rider</h2>
-                        <a href="index.php?tab=orders">All orders →</a>
+                        <a href="orders.php?tab=no_rider">Live orders →</a>
                     </div>
                     <?php if (!$noRider): ?>
                         <p class="empty">Every packed order has a rider.</p>
                     <?php endif; ?>
                     <?php foreach ($noRider as $order): ?>
-                        <a href="<?= BASE_URL ?>customer/order.php?id=<?= $order['order_id'] ?>" class="order-row">
-                            <span>
-                                <strong>Order #<?= $order['order_id'] ?></strong>
-                                <span class="muted"><?= htmlspecialchars($order['customer']) ?> · <?= $order['shops'] ?> <?= $order['shops'] == 1 ? 'shop' : 'shops' ?> · <?= date('g:i a', strtotime($order['created_at'])) ?></span>
-                            </span>
-                            <?= orderStatus($order['status']) ?>
-                            <strong><?= money($order['total']) ?></strong>
-                        </a>
-                    <?php endforeach; ?>
-
-                    <h2 class="second-head">Latest orders</h2>
-                    <?php if (!$latest): ?>
-                        <p class="empty">No orders yet.</p>
-                    <?php endif; ?>
-                    <?php foreach ($latest as $order): ?>
-                        <a href="<?= BASE_URL ?>customer/order.php?id=<?= $order['order_id'] ?>" class="order-row">
-                            <span>
-                                <strong>Order #<?= $order['order_id'] ?></strong>
-                                <span class="muted"><?= htmlspecialchars($order['customer']) ?> · <?= date('j M, g:i a', strtotime($order['created_at'])) ?></span>
-                            </span>
-                            <?= orderStatus($order['status']) ?>
-                            <strong><?= money($order['total']) ?></strong>
-                        </a>
+                        <?php $info = $offerInfo[$order['order_id']] ?? ['tries' => 0, 'asking' => null, 'gave_back' => null]; ?>
+                        <div class="waiting-order">
+                            <a href="<?= BASE_URL ?>customer/order.php?id=<?= $order['order_id'] ?>" class="order-row">
+                                <span>
+                                    <strong>Order #<?= $order['order_id'] ?></strong>
+                                    <span class="muted"><?= htmlspecialchars($order['customer']) ?> · <?= $order['shops'] ?> <?= $order['shops'] == 1 ? 'shop' : 'shops' ?> · <?= date('g:i a', strtotime($order['created_at'])) ?></span>
+                                </span>
+                                <?= orderStatus($order['status']) ?>
+                                <strong><?= money($order['total']) ?></strong>
+                            </a>
+                            <?php if ($info['gave_back']): ?>
+                                <p class="offer-info too-far"><?= htmlspecialchars($info['gave_back']) ?>.</p>
+                            <?php endif; ?>
+                            <p class="offer-info">
+                                <?php if ($info['asking']): ?>
+                                    Offered to <?= htmlspecialchars($info['asking']) ?> now (try <?= $info['tries'] ?> of <?= MAX_OFFERS ?>).
+                                <?php elseif ($info['tries'] >= MAX_OFFERS): ?>
+                                    <span class="too-far"><?= MAX_OFFERS ?> riders said no. Please give it to a rider.</span>
+                                <?php elseif ($info['tries'] > 0): ?>
+                                    <?= $info['tries'] ?> <?= $info['tries'] == 1 ? 'rider' : 'riders' ?> said no. Waiting for another rider to come online.
+                                <?php else: ?>
+                                    No rider online and free yet.
+                                <?php endif; ?>
+                            </p>
+                            <?php if ($freeRiders): ?>
+                                <form method="post" action="index.php" class="assign-form">
+                                    <?= tokenField() ?>
+                                    <input type="hidden" name="order_id" value="<?= $order['order_id'] ?>">
+                                    <select name="user_id" aria-label="Rider for order #<?= $order['order_id'] ?>">
+                                        <?php foreach ($freeRiders as $free): ?>
+                                            <option value="<?= $free['user_id'] ?>"><?= htmlspecialchars($free['name']) ?><?= $free['is_online'] ? ' (online)' : ' (offline)' ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                    <button type="submit" name="action" value="assign" class="btn btn-outline">Give job</button>
+                                </form>
+                            <?php else: ?>
+                                <p class="note">No approved rider is free. <a href="riders.php">See riders →</a></p>
+                            <?php endif; ?>
+                        </div>
                     <?php endforeach; ?>
                 </section>
 
                 <section class="box">
-                    <h2>Settings</h2>
-                    <p class="bill-line"><span>Commission</span> <strong><?= COMMISSION_PERCENT ?>%</strong></p>
-                    <p class="bill-line"><span>Delivery fee</span> <strong><?= money(DELIVERY_FEE) ?></strong></p>
-                    <p class="bill-line"><span>Free delivery from</span> <strong><?= money(FREE_DELIVERY_FROM) ?></strong></p>
-                    <p class="bill-line"><span>Rider earns per delivery</span> <strong><?= money(RIDER_EARNING) ?></strong></p>
-                    <p class="bill-line"><span>Low stock warning at</span> <strong><?= LOW_STOCK ?> or fewer · <?= weightLabel(LOW_STOCK_GRAMS) ?> by weight</strong></p>
-                    <p class="bill-line"><span>Weights for vegetables and fruits</span> <strong><?= implode(', ', array_map('weightLabel', WEIGHTS)) ?></strong></p>
-                    <p class="note">To change these, edit the numbers at the top of helpers.php.</p>
+                    <div class="box-head">
+                        <h2>Where orders come from</h2>
+                        <span class="muted">Last 30 days</span>
+                    </div>
+                    <?php if ($mapPoints): ?>
+                        <div class="map map-show" data-points="<?= htmlspecialchars(json_encode($mapPoints)) ?>"></div>
+                        <p class="map-key"><span>Shops</span><span class="key-home">Orders (darker = more orders)</span></p>
+                    <?php else: ?>
+                        <p class="empty">No orders on the map yet.</p>
+                    <?php endif; ?>
                 </section>
             </div>
 
-        <?php elseif ($tab === 'orders'): ?>
-            <nav class="tabs">
-                <a href="index.php?tab=orders" class="<?= $status === '' ? 'active' : '' ?>">All</a>
-                <?php foreach ($statuses as $name): ?>
-                    <a href="index.php?tab=orders&status=<?= $name ?>" class="<?= $status === $name ? 'active' : '' ?>"><?= ucfirst(str_replace('_', ' ', $name)) ?></a>
-                <?php endforeach; ?>
-            </nav>
-
-            <section class="box table-box">
-                <?php if (!$orders): ?>
-                    <p class="empty">No orders here.</p>
-                <?php else: ?>
-                    <table class="table">
-                        <thead>
-                            <tr><th>Order</th><th>Customer</th><th>Shops</th><th>Rider</th><th>Total</th><th>Status</th></tr>
-                        </thead>
-                        <tbody>
-                            <?php foreach ($orders as $order): ?>
-                                <tr>
-                                    <td>
-                                        <a href="<?= BASE_URL ?>customer/order.php?id=<?= $order['order_id'] ?>"><strong>#<?= $order['order_id'] ?></strong></a>
-                                        <small><?= date('j M, g:i a', strtotime($order['created_at'])) ?></small>
-                                    </td>
-                                    <td><?= htmlspecialchars($order['customer']) ?></td>
-                                    <td><?= $order['shops'] ?></td>
-                                    <td><?= $order['rider'] ? htmlspecialchars($order['rider']) : '<span class="muted">None yet</span>' ?></td>
-                                    <td><?= money($order['total']) ?></td>
-                                    <td><?= orderStatus($order['status']) ?></td>
-                                </tr>
-                            <?php endforeach; ?>
-                        </tbody>
-                    </table>
-                <?php endif; ?>
-            </section>
-
-        <?php elseif ($tab === 'users'): ?>
-            <form method="get" action="index.php" class="filter-bar">
-                <input type="hidden" name="tab" value="users">
-                <input type="text" name="q" value="<?= htmlspecialchars($search) ?>" placeholder="Search name, email or phone">
-                <select name="role">
-                    <option value="">All roles</option>
-                    <?php foreach ($roles as $name): ?>
-                        <option value="<?= $name ?>" <?= $role === $name ? 'selected' : '' ?>><?= ucfirst($name) ?></option>
-                    <?php endforeach; ?>
-                </select>
-                <button type="submit" class="btn btn-green">Search</button>
-            </form>
-
-            <section class="box table-box">
-                <?php if (!$users): ?>
-                    <p class="empty">No users found.</p>
-                <?php else: ?>
-                    <table class="table">
-                        <thead>
-                            <tr><th>Name</th><th>Email</th><th>Phone</th><th>Role</th><th>Joined</th></tr>
-                        </thead>
-                        <tbody>
-                            <?php foreach ($users as $row): ?>
-                                <tr>
-                                    <td><strong><?= htmlspecialchars($row['name']) ?></strong></td>
-                                    <td><?= htmlspecialchars($row['email']) ?><?= $row['google_id'] ? ' <small>Google</small>' : '' ?></td>
-                                    <td><?= htmlspecialchars($row['phone'] ?? '') ?></td>
-                                    <td><span class="status status-grey"><?= ucfirst($row['role']) ?></span></td>
-                                    <td><?= date('j M Y', strtotime($row['created_at'])) ?></td>
-                                </tr>
-                            <?php endforeach; ?>
-                        </tbody>
-                    </table>
-                <?php endif; ?>
-            </section>
-
-        <?php elseif ($tab === 'shops'): ?>
-            <section class="box table-box">
-                <table class="table">
-                    <thead>
-                        <tr><th>Shop</th><th>Products</th><th>Orders</th><th>Status</th><th>Owner</th></tr>
-                    </thead>
-                    <tbody>
-                        <?php foreach ($shops as $shop): ?>
-                            <tr>
-                                <td>
-                                    <strong><?= htmlspecialchars($shop['name']) ?></strong>
-                                    <small><?= htmlspecialchars($shop['address'] ?? '') ?></small>
-                                </td>
-                                <td><?= $shop['products'] ?></td>
-                                <td><?= $shop['orders'] ?></td>
-                                <td><?= $shop['is_open'] ? '<span class="status status-green">Open</span>' : '<span class="status status-red">Closed</span>' ?></td>
-                                <td>
-                                    <form method="post" action="index.php" class="owner-form">
-                                        <?= tokenField() ?>
-                                        <input type="hidden" name="action" value="owner">
-                                        <input type="hidden" name="shop_id" value="<?= $shop['shop_id'] ?>">
-                                        <select name="user_id">
-                                            <option value="0">No owner</option>
-                                            <?php if ($shop['user_id']): ?>
-                                                <option value="<?= $shop['user_id'] ?>" selected><?= htmlspecialchars($shop['owner']) ?></option>
-                                            <?php endif; ?>
-                                            <?php foreach ($freeVendors as $vendor): ?>
-                                                <option value="<?= $vendor['user_id'] ?>"><?= htmlspecialchars($vendor['name'] . ' (' . $vendor['email'] . ')') ?></option>
-                                            <?php endforeach; ?>
-                                        </select>
-                                        <button type="submit" class="btn btn-outline">Save</button>
-                                    </form>
-                                </td>
-                            </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
-            </section>
-            <p class="note">A vendor can own one shop. Vendors who sign up can also make their own shop from their dashboard.</p>
-
-        <?php else: ?>
-            <section class="box table-box">
-                <div class="box-head">
-                    <h2>Waiting for payment</h2>
-                    <?php if ($unpaidWeeks): ?>
-                        <strong><?= money($toPay) ?> in all</strong>
+            <aside>
+                <section class="box">
+                    <h2>Needs you</h2>
+                    <?php if (!$needs): ?>
+                        <p class="empty">Nothing waiting. Everything is up to date.</p>
                     <?php endif; ?>
-                </div>
-                <p class="note payout-note">
-                    Riders collect cash from customers. Each finished week (Sunday to Saturday), pay every shop its delivered orders
-                    minus the <?= COMMISSION_PERCENT ?>% commission, then press "Mark as paid". The current week (<?= weekLabel($thisWeek) ?>) can be paid after Saturday.
-                </p>
-                <?php if (!$unpaidWeeks): ?>
-                    <p class="empty">Nothing to pay. Every finished week is paid.</p>
-                <?php else: ?>
-                    <table class="table">
-                        <thead>
-                            <tr><th>Shop</th><th>Week</th><th>Orders</th><th>Sales</th><th>Commission</th><th>Pay the shop</th><th></th></tr>
-                        </thead>
-                        <tbody>
-                            <?php foreach ($unpaidWeeks as $row): ?>
-                                <tr>
-                                    <td>
-                                        <strong><?= htmlspecialchars($row['shop']) ?></strong>
-                                        <small><?= $row['owner'] ? htmlspecialchars($row['owner']) : 'No owner' ?></small>
-                                    </td>
-                                    <td><?= weekLabel($row['week_start']) ?></td>
-                                    <td><?= $row['orders'] ?></td>
-                                    <td><?= money($row['gross']) ?></td>
-                                    <td>− <?= money($row['commission']) ?></td>
-                                    <td><strong><?= money($row['net']) ?></strong></td>
-                                    <td>
-                                        <form method="post" action="index.php">
-                                            <?= tokenField() ?>
-                                            <input type="hidden" name="shop_id" value="<?= $row['shop_id'] ?>">
-                                            <input type="hidden" name="week_start" value="<?= $row['week_start'] ?>">
-                                            <button type="submit" name="action" value="paid" class="btn btn-green"
-                                                    onclick="return confirm('Mark <?= money($row['net']) ?> to <?= htmlspecialchars(addslashes($row['shop'])) ?> as paid?')">Mark as paid</button>
-                                        </form>
-                                    </td>
-                                </tr>
-                            <?php endforeach; ?>
-                        </tbody>
-                    </table>
-                <?php endif; ?>
-            </section>
+                    <?php foreach ($needs as [$link, $text]): ?>
+                        <a href="<?= $link ?>" class="need-row"><?= htmlspecialchars($text) ?> <span>→</span></a>
+                    <?php endforeach; ?>
+                </section>
 
-            <section class="box table-box" id="payouts">
-                <h2>Paid recently</h2>
-                <?php if (!$paid): ?>
-                    <p class="empty">No payouts yet.</p>
-                <?php else: ?>
-                    <table class="table">
-                        <thead>
-                            <tr><th>Shop</th><th>Week</th><th>Amount</th><th>Paid on</th></tr>
-                        </thead>
-                        <tbody>
-                            <?php foreach ($paid as $row): ?>
-                                <tr>
-                                    <td><strong><?= htmlspecialchars($row['shop']) ?></strong></td>
-                                    <td><?= weekLabel($row['week_start']) ?></td>
-                                    <td><?= money($row['amount']) ?></td>
-                                    <td><span class="status status-green">Paid <?= date('j M Y', strtotime($row['paid_at'])) ?></span></td>
-                                </tr>
-                            <?php endforeach; ?>
-                        </tbody>
-                    </table>
-                <?php endif; ?>
-            </section>
-        <?php endif; ?>
-    </main>
+                <section class="box">
+                    <h2>System health</h2>
+                    <?php foreach ($health as [$ok, $name, $text]): ?>
+                        <p class="health-row <?= $ok ? 'ok' : 'warn' ?>">
+                            <span class="health-dot"></span>
+                            <span><strong><?= htmlspecialchars($name) ?></strong><small><?= htmlspecialchars($text) ?></small></span>
+                        </p>
+                    <?php endforeach; ?>
+                </section>
 
-</div>
-</body>
-</html>
+                <section class="box">
+                    <div class="box-head">
+                        <h2>Latest orders</h2>
+                        <a href="orders.php?tab=all">All →</a>
+                    </div>
+                    <p class="note"><?= $counts['orders_today'] ?> today · <?= $counts['active_orders'] ?> in progress now</p>
+                    <?php if (!$latest): ?>
+                        <p class="empty">No orders yet.</p>
+                    <?php endif; ?>
+                    <?php foreach ($latest as $order): ?>
+                        <a href="<?= BASE_URL ?>customer/order.php?id=<?= $order['order_id'] ?>" class="mini-order">
+                            <span class="mini-order-top"><strong>#<?= $order['order_id'] ?> · <?= money($order['total']) ?></strong> <?= orderStatus($order['status']) ?></span>
+                            <span class="muted"><?= htmlspecialchars($order['customer']) ?> · <?= date('j M, g:i a', strtotime($order['created_at'])) ?></span>
+                        </a>
+                    <?php endforeach; ?>
+                </section>
+            </aside>
+        </div>
+<?php include __DIR__ . '/../includes/admin-bottom.php'; ?>

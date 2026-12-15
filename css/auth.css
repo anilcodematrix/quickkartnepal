@@ -547,3 +547,16 @@ input::-ms-clear {
         animation: none;
     }
 }
+
+/* Sign up: "The two passwords are not the same yet." under "Type it again" */
+.match-note {
+    margin: 6px 0 0;
+    color: #9F1239;
+    font-size: 13px;
+}
+
+.msg a {
+    margin-left: 4px;
+    font-weight: 700;
+    color: inherit;
+}

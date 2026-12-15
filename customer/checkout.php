@@ -1,5 +1,5 @@
 <?php
-// Checkout: delivery address, phone, payment, then the order is placed.
+// Checkout: delivery spot on the map, address, phone, payment, then the order is placed.
 require __DIR__ . '/../includes/db.php';
 require __DIR__ . '/../includes/helpers.php';
 
@@ -11,34 +11,44 @@ if ($cart['count'] === 0) {
     exit;
 }
 
-foreach ($cart['shops'] as $shop) {
-    if (!$shop['is_open']) {
-        flash($shop['name'] . ' is closed now. Remove its items to place the order.', 'error');
-        header('Location: cart.php');
-        exit;
-    }
-}
-
-// The amounts were lowered because a shop has less stock: show the cart again first
-if ($cart['changed']) {
+// The cart page shows what is wrong: amounts lowered because a shop has less stock,
+// no delivery spot yet, or a shop that is closed or does not deliver to the spot
+[$lat, $lng, $hasSpot] = customerSpot($user);
+if ($cart['changed'] || !$hasSpot || cartProblems($cart, $lat, $lng)) {
     header('Location: cart.php');
     exit;
 }
+
+// The coupon from the cart, checked again now. QuickKart pays the discount, so the shops' parts don't change.
+[$coupon, $discount] = cartCoupon($conn, $cart, $user['user_id']);
+$couponId = $coupon ? $coupon['coupon_id'] : null;
+$total = $cart['total'] - $discount;
 
 $error = '';
 $address = $user['address'] ?? '';
 $phone = $user['phone'] ?? '';
 $note = '';
 $saveAddress = !$user['address'];
+// The delivery spot starts at the saved one. The customer can move the pin (to deliver to the office, for example).
+$pickLat = $lat;
+$pickLng = $lng;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $address = trim($_POST['address'] ?? '');
     $phone = trim($_POST['phone'] ?? '');
     $note = trim($_POST['note'] ?? '');
     $saveAddress = isset($_POST['save_address']);
+    $pickLat = trim($_POST['latitude'] ?? '');
+    $pickLng = trim($_POST['longitude'] ?? '');
+    $spotOk = validSpot($pickLat, $pickLng);
+    $problems = $spotOk ? cartProblems($cart, $pickLat, $pickLng) : [];
 
     if (!tokenOk()) {
         $error = 'Please try again.';
+    } elseif (!$spotOk) {
+        $error = 'Please put the pin on the map where we should deliver.';
+    } elseif ($problems) {
+        $error = $problems[0] . ' Move the pin closer, or remove that shop\'s items from your cart.';
     } elseif (mb_strlen($address) < 5) {
         $error = 'Please write your full delivery address, like "Tokha-8, near Gaurighat temple".';
     } elseif (mb_strlen($address) > 255 || mb_strlen($note) > 255) {
@@ -48,6 +58,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif (($_POST['payment'] ?? '') !== 'cash') {
         $error = 'Only cash on delivery can be used for now.';
     } else {
+        $spotLat = round($pickLat, 6);
+        $spotLng = round($pickLng, 6);
         $code = str_pad(random_int(0, 9999), 4, '0', STR_PAD_LEFT);
         $noteOrNull = $note === '' ? null : $note;
         $outOfStock = '';
@@ -69,6 +81,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $outOfStock = $item['name'];
                         break 2;
                     }
+
+                    // The same amount comes out of the batch that expires first
+                    takeFromBatches($conn, $item['product_id'], $amount);
                 }
             }
 
@@ -80,10 +95,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
 
             // The order
-            $stmt = mysqli_prepare($conn, 'INSERT INTO orders (user_id, address, phone, note, payment, subtotal, delivery_fee, total, delivery_code)
-                                           VALUES (?, ?, ?, ?, \'cash\', ?, ?, ?, ?)');
-            mysqli_stmt_bind_param($stmt, 'isssiiis', $user['user_id'], $address, $phone, $noteOrNull,
-                                   $cart['subtotal'], $cart['delivery_fee'], $cart['total'], $code);
+            $stmt = mysqli_prepare($conn, 'INSERT INTO orders (user_id, address, phone, note, payment, subtotal, delivery_fee, total, delivery_code, latitude, longitude, coupon_id, discount)
+                                           VALUES (?, ?, ?, ?, \'cash\', ?, ?, ?, ?, ?, ?, ?, ?)');
+            mysqli_stmt_bind_param($stmt, 'isssiiisddii', $user['user_id'], $address, $phone, $noteOrNull,
+                                   $cart['subtotal'], $cart['delivery_fee'], $total, $code, $spotLat, $spotLng, $couponId, $discount);
             mysqli_stmt_execute($stmt);
             $orderId = mysqli_insert_id($conn);
 
@@ -105,8 +120,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
 
             if ($saveAddress) {
-                $stmt = mysqli_prepare($conn, 'UPDATE users SET address = ?, phone = ? WHERE user_id = ?');
-                mysqli_stmt_bind_param($stmt, 'ssi', $address, $phone, $user['user_id']);
+                $stmt = mysqli_prepare($conn, 'UPDATE users SET address = ?, phone = ?, latitude = ?, longitude = ? WHERE user_id = ?');
+                mysqli_stmt_bind_param($stmt, 'ssddi', $address, $phone, $spotLat, $spotLng, $user['user_id']);
                 mysqli_stmt_execute($stmt);
             }
 
@@ -118,6 +133,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if ($error === '') {
             $_SESSION['cart'] = [];
+            unset($_SESSION['coupon']);
             flash('Order placed! The shops are getting it ready.');
             header('Location: order.php?id=' . $orderId);
             exit;
@@ -131,8 +147,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Checkout - QuickKart Nepal</title>
-    <link rel="stylesheet" href="<?= BASE_URL ?>css/home.css">
-    <link rel="stylesheet" href="<?= BASE_URL ?>css/customer.css">
+    <link rel="stylesheet" href="<?= asset('css/home.css') ?>">
+    <link rel="stylesheet" href="<?= asset('css/customer.css') ?>">
 </head>
 <body>
 
@@ -154,6 +170,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <section class="box form">
                     <h2>Delivery details</h2>
 
+                    <label>Delivery spot</label>
+                    <?php $pickLetter = 'H'; include __DIR__ . '/../includes/map-picker.php'; ?>
+
                     <label for="address">Delivery address</label>
                     <input type="text" name="address" id="address" value="<?= htmlspecialchars($address) ?>" placeholder="Tokha-8, near Gaurighat temple" maxlength="255" required>
 
@@ -165,7 +184,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                     <label class="check">
                         <input type="checkbox" name="save_address" <?= $saveAddress ? 'checked' : '' ?>>
-                        Save this address and number to my profile
+                        Save this spot, address and number to my profile
                     </label>
                 </section>
 
@@ -202,7 +221,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <h2>Your order</h2>
 
                 <?php foreach ($cart['shops'] as $shop): ?>
-                    <p class="summary-shop"><?= htmlspecialchars($shop['name']) ?></p>
+                    <p class="summary-shop">
+                        <?= htmlspecialchars($shop['name']) ?>
+                        <span class="muted">· <?= kmText(distanceKm($lat, $lng, $shop['latitude'], $shop['longitude'])) ?> away</span>
+                    </p>
                     <?php foreach ($shop['items'] as $item): ?>
                         <p class="bill-line small">
                             <span><?= $item['quantity'] ?> × <?= htmlspecialchars($item['name']) ?> <span class="muted">(<?= htmlspecialchars($item['unit']) ?>)</span></span>
@@ -214,9 +236,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <hr>
                 <p class="bill-line"><span>Items</span> <span><?= money($cart['subtotal']) ?></span></p>
                 <p class="bill-line"><span>Delivery</span> <span><?= $cart['delivery_fee'] ? money($cart['delivery_fee']) : 'Free' ?></span></p>
-                <p class="bill-line bill-total"><span>Total</span> <span><?= money($cart['total']) ?></span></p>
+                <?php if ($coupon): ?>
+                    <p class="bill-line discount-line"><span>Coupon <?= htmlspecialchars($coupon['code']) ?></span> <span>− <?= money($discount) ?></span></p>
+                <?php endif; ?>
+                <p class="bill-line bill-total"><span>Total</span> <span><?= money($total) ?></span></p>
 
-                <button type="submit" class="btn btn-green btn-full">Place order · <?= money($cart['total']) ?></button>
+                <button type="submit" class="btn btn-green btn-full">Place order · <?= money($total) ?></button>
                 <p class="note center">If a shop can't give an item, you won't pay for it.</p>
             </aside>
         </form>
@@ -224,5 +249,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <?php include __DIR__ . '/../includes/footer.php'; ?>
 
+<?php include __DIR__ . '/../includes/map-scripts.php'; ?>
 </body>
 </html>

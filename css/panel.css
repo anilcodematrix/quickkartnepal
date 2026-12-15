@@ -143,6 +143,11 @@
     margin-bottom: 16px;
 }
 
+/* Boxes one under the other (for example two tables on the admin Riders and Payouts tabs) */
+.panel-main > .box + .box {
+    margin-top: 16px;
+}
+
 /* Two columns: list on the left, details or form on the right */
 .panel-grid {
     display: grid;
@@ -188,6 +193,11 @@
     grid-template-columns: repeat(4, 1fr);
     gap: 16px;
     margin-bottom: 20px;
+}
+
+/* Sales & payouts has 5 cards */
+.stat-grid.five {
+    grid-template-columns: repeat(5, 1fr);
 }
 
 .stat {
@@ -639,7 +649,8 @@
 /* ---------- Smaller screens ---------- */
 
 @media (max-width: 1100px) {
-    .stat-grid {
+    .stat-grid,
+    .stat-grid.five {
         grid-template-columns: 1fr 1fr;
     }
 
@@ -1190,4 +1201,1698 @@
         max-width: 480px;
         border: 0;
     }
+}
+
+/* ---------- My shop: sections of the form ---------- */
+
+.form h2.form-section {
+    margin: 28px 0 4px;
+    padding-top: 18px;
+    border-top: 1px solid #F1F3EF;
+    font-size: 17px;
+}
+
+/* ---------- Products: barcode, "Add stock" and batches ---------- */
+
+.table td small.barcode {
+    font-family: monospace;
+    letter-spacing: 0.5px;
+}
+
+.row-links a + a {
+    margin-left: 10px;
+}
+
+.scan-form label {
+    display: block;
+    margin: 0 0 6px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.scan-form + .scan-form {
+    margin-top: 12px;
+}
+
+.scan-row {
+    display: flex;
+    gap: 8px;
+}
+
+.scan-row input,
+.scan-row select {
+    flex: 1;
+    min-width: 0;
+    padding: 9px 10px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 15px;
+}
+
+.scan-form .note {
+    margin-top: 6px;
+}
+
+.stock-box .msg {
+    margin-top: 12px;
+}
+
+.stock-product {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 18px 0 6px;
+    padding: 10px;
+    border-radius: 10px;
+    background: #F6F8F5;
+}
+
+.stock-product small {
+    display: block;
+    color: #4B5563;
+}
+
+.mini-head {
+    margin: 16px 0 6px;
+    font-size: 14px;
+    color: #374151;
+}
+
+.batch-row {
+    padding: 9px 0;
+    border-bottom: 1px solid #F1F3EF;
+}
+
+.batch-info {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+}
+
+.batch-tag {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #F1F1F1;
+    color: #555;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.batch-tag.first {
+    background: #DCFCE7;
+    color: #166534;
+}
+
+.batch-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-top: 6px;
+}
+
+.batch-actions form {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.batch-actions input[type="date"] {
+    padding: 4px 6px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 13px;
+}
+
+.batch-actions .link-btn {
+    color: #12803F;
+}
+
+.batch-actions .link-btn.danger {
+    color: #B91C1C;
+}
+
+.add-stock-form {
+    margin-top: 6px;
+}
+
+/* Dashboard "Needs attention" rows can have two buttons */
+.alert-row {
+    flex-wrap: wrap;
+}
+
+/* ---------- Rider: trip and live location ---------- */
+
+.job .map {
+    margin-bottom: 4px;
+}
+
+.trip-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 10px 0 14px;
+    font-size: 14px;
+}
+
+.trip-line .btn {
+    padding: 7px 12px;
+    font-size: 14px;
+}
+
+.share-location {
+    margin-bottom: 14px;
+    font-size: 14px;
+}
+
+/* 1. The question, with 3 points and Allow / Not now */
+.share-ask {
+    padding: 14px;
+    border-radius: 12px;
+    background: #EFF6FF;
+}
+
+.share-ask ul {
+    margin: 8px 0 12px;
+    padding-left: 18px;
+    line-height: 1.6;
+}
+
+.share-buttons {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 8px;
+}
+
+.share-location .btn {
+    padding: 8px 14px;
+    font-size: 14px;
+}
+
+/* 2. Sharing: a green bar with Stop */
+.share-bar {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #DCFCE7;
+    color: #166534;
+    font-weight: 600;
+}
+
+.share-bar .share-state {
+    flex: 1;
+}
+
+.share-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #22C55E;
+    animation: pulse 1.6s infinite;
+}
+
+.link-btn {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #12803F;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.share-bar .link-btn {
+    color: #9F1239;
+}
+
+/* 3. "Not now": only a small link to ask again */
+.share-again {
+    display: none;
+}
+
+.share-location.on .share-ask,
+.share-location.later .share-ask {
+    display: none;
+}
+
+.share-location.on .share-bar {
+    display: flex;
+}
+
+.share-location.later:not(.on) .share-again {
+    display: inline;
+}
+
+/* ---------- Rider dashboard: bottom menu, online switch, offers, earnings, account ---------- */
+
+/* Room at the bottom so the menu does not cover the page */
+.rider-body {
+    padding-bottom: 72px;
+}
+
+.rider-tabs {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 20;
+    display: flex;
+    justify-content: center;
+    border-top: 1px solid #E5E7EB;
+    background: #fff;
+}
+
+.rider-tabs a {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    max-width: 130px;
+    padding: 9px 0 10px;
+    color: #6B7280;
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.rider-tabs svg {
+    width: 22px;
+    height: 22px;
+}
+
+.rider-tabs a.active {
+    color: #12803F;
+}
+
+.rider-title {
+    margin: 4px 0 14px;
+    font-size: 26px;
+}
+
+.rider-page .back-link {
+    display: inline-block;
+    margin-bottom: 8px;
+}
+
+.earn-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.earn-top > span {
+    font-size: 14px;
+    color: #BBF7D0;
+}
+
+/* The Online / Offline switch */
+.online-switch {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 12px 5px 5px;
+    border: 0;
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.15);
+    color: #fff;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.online-switch .knob {
+    position: relative;
+    width: 38px;
+    height: 22px;
+    border-radius: 11px;
+    background: #6B7280;
+}
+
+.online-switch .knob::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    transition: left 0.15s;
+}
+
+.online-switch.on .knob {
+    background: #22C55E;
+}
+
+.online-switch.on .knob::after {
+    left: 19px;
+}
+
+.rider-status h2 {
+    margin-bottom: 8px;
+}
+
+.rider-status p {
+    margin: 0 0 14px;
+    line-height: 1.5;
+}
+
+.admin-note {
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #FFF1F2;
+    color: #9F1239;
+}
+
+/* Waiting for jobs, with a soft pulsing dot */
+.waiting-jobs {
+    text-align: center;
+}
+
+.waiting-jobs h2 {
+    margin-bottom: 6px;
+}
+
+.waiting-jobs p {
+    margin: 0 0 8px;
+    line-height: 1.5;
+}
+
+.pulse {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    margin: 4px 0 10px;
+    border-radius: 50%;
+    background: #22C55E;
+    animation: pulse 1.6s infinite;
+}
+
+@keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.5); }
+    100% { box-shadow: 0 0 0 16px rgba(34, 197, 94, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pulse {
+        animation: none;
+    }
+}
+
+/* A job offer with its 60 second ring */
+.offer-card {
+    border: 2px solid #12803F;
+}
+
+.offer-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 14px;
+}
+
+.offer-head h2 {
+    margin: 0 0 2px;
+    font-size: 18px;
+}
+
+.offer-timer {
+    position: relative;
+    flex-shrink: 0;
+    width: 64px;
+    height: 64px;
+}
+
+.offer-timer svg {
+    width: 64px;
+    height: 64px;
+    transform: rotate(-90deg);
+}
+
+.offer-timer circle {
+    fill: none;
+    stroke-width: 6;
+}
+
+.timer-track {
+    stroke: #E5E7EB;
+}
+
+.timer-bar {
+    stroke: #12803F;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 1s linear;
+}
+
+.offer-timer.ending .timer-bar {
+    stroke: #DC143C;
+}
+
+.timer-text {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.offer-numbers,
+.eta-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.offer-numbers div,
+.eta-row div {
+    padding: 10px;
+    border-radius: 10px;
+    background: #F7F8F5;
+}
+
+.offer-numbers span,
+.eta-row span {
+    display: block;
+    font-size: 12px;
+    color: #6B7280;
+}
+
+.offer-numbers strong,
+.eta-row strong {
+    display: block;
+    margin-top: 2px;
+    font-size: 15px;
+    overflow-wrap: anywhere;
+}
+
+.offer-card .map,
+.job .map {
+    margin-bottom: 8px;
+}
+
+.offer-buttons {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 10px;
+}
+
+.eta-row {
+    margin-top: 12px;
+    margin-bottom: 10px;
+}
+
+.directions-btn {
+    margin-bottom: 14px;
+}
+
+.stop-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+}
+
+.stops li form {
+    margin-top: 6px;
+}
+
+.stops li form .btn {
+    padding: 8px 14px;
+    font-size: 14px;
+}
+
+/* "This week" link under the job */
+.week-link {
+    display: grid;
+    gap: 2px;
+    color: inherit;
+    text-decoration: none;
+}
+
+.week-link span {
+    font-size: 13px;
+    color: #6B7280;
+}
+
+.week-link strong {
+    font-size: 20px;
+}
+
+.week-link small {
+    font-size: 13px;
+    font-weight: 400;
+}
+
+.week-link .week-link-more {
+    color: #12803F;
+    font-weight: 700;
+}
+
+/* Confirm delivery */
+.customer-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.customer-card div {
+    display: grid;
+    flex: 1;
+    gap: 2px;
+}
+
+/* Earnings */
+.rider-switch a {
+    flex: 1;
+    text-align: center;
+}
+
+.period-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 8px;
+    text-align: center;
+}
+
+.period-head span,
+.period-head strong {
+    display: block;
+}
+
+.period-head strong {
+    font-size: 26px;
+}
+
+.period-arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border: 1px solid #E5E7EB;
+    border-radius: 50%;
+    color: #073B1F;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.period-arrow.off {
+    visibility: hidden;
+}
+
+.rider-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.rider-stats div {
+    padding: 10px;
+    border-radius: 10px;
+    background: #F7F8F5;
+}
+
+.rider-stats strong {
+    display: block;
+    font-size: 17px;
+}
+
+.rider-stats span {
+    font-size: 12px;
+    color: #6B7280;
+}
+
+.statement {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 0;
+    border-top: 1px solid #F1F3EF;
+}
+
+.statement div {
+    display: grid;
+    gap: 3px;
+}
+
+.statement .muted {
+    font-size: 13px;
+}
+
+.statement-right {
+    justify-items: end;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: right;
+}
+
+.statement-right span:first-child {
+    white-space: nowrap;
+}
+
+/* History */
+.month-pick {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.month-pick label {
+    font-weight: 600;
+}
+
+.month-pick select {
+    flex: 1;
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    background: #fff;
+    font-family: inherit;
+    font-size: 15px;
+}
+
+.history-total {
+    margin-top: 0;
+}
+
+.trip {
+    border-top: 1px solid #F1F3EF;
+}
+
+.trip summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 0;
+    cursor: pointer;
+    list-style: none;
+}
+
+.trip summary::-webkit-details-marker {
+    display: none;
+}
+
+.trip summary > span {
+    display: grid;
+    gap: 2px;
+}
+
+.trip summary .muted {
+    font-size: 13px;
+}
+
+.trip-earned {
+    flex-shrink: 0;
+    color: #12803F;
+}
+
+.trip-details {
+    margin-bottom: 12px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #F7F8F5;
+    font-size: 14px;
+}
+
+.trip-details p {
+    margin: 0 0 6px;
+}
+
+.trip-details .muted {
+    display: inline-block;
+    min-width: 110px;
+}
+
+.trip-details ul {
+    margin: 6px 0 0;
+    padding-left: 18px;
+}
+
+/* Account: vehicle and documents */
+.form h3.form-section {
+    margin: 22px 0 4px;
+    font-size: 16px;
+}
+
+.doc-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.doc-box {
+    display: grid;
+    gap: 6px;
+    align-content: start;
+    padding: 10px;
+    border: 1px solid #E5E7EB;
+    border-radius: 10px;
+    color: inherit;
+    text-decoration: none;
+}
+
+.doc-label {
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.doc-box img {
+    width: 100%;
+    height: 100px;
+    border-radius: 6px;
+    object-fit: cover;
+    background: #F7F8F5;
+}
+
+.form .doc-box label {
+    margin: 0;
+}
+
+.doc-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100px;
+    border: 2px dashed #D1D5DB;
+    border-radius: 6px;
+    color: #6B7280;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.doc-change {
+    color: #12803F;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.doc-box input[type="file"] {
+    width: 100%;
+    padding: 0;
+    border: 0;
+    font-size: 12px;
+}
+
+.form .check.agree {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: 18px;
+    font-weight: 400;
+    line-height: 1.45;
+}
+
+.form .check.agree input {
+    width: auto;
+    margin-top: 3px;
+}
+
+/* Admin: waiting orders, rider approval */
+.waiting-order {
+    border-bottom: 1px solid #F1F3EF;
+}
+
+.waiting-order .order-row {
+    border-bottom: 0;
+}
+
+.offer-info {
+    margin: -4px 0 8px;
+    font-size: 13px;
+    color: #6B7280;
+}
+
+.assign-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.assign-form select {
+    flex: 1;
+    min-width: 150px;
+    padding: 8px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    background: #fff;
+    font-family: inherit;
+}
+
+.assign-form .btn,
+.approve-buttons .btn,
+.stop-rider .btn {
+    padding: 8px 14px;
+    font-size: 14px;
+}
+
+.approve-card .doc-grid {
+    margin-bottom: 14px;
+}
+
+.approve-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.reject-form {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.reject-form input,
+.stop-rider input {
+    flex: 1;
+    min-width: 180px;
+    padding: 8px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-family: inherit;
+}
+
+.online-dot::before {
+    content: "";
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 6px;
+    border-radius: 50%;
+    background: #22C55E;
+}
+
+.stop-rider summary {
+    color: #9F1239;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.stop-rider form {
+    display: flex;
+    gap: 6px;
+    margin-top: 6px;
+}
+
+@media (max-width: 420px) {
+    .rider-stats {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .offer-numbers strong,
+    .eta-row strong {
+        font-size: 14px;
+    }
+}
+
+.stop-actions a:first-child {
+    margin-left: 0;
+}
+
+/* ---------- Rider sign-up steps (rider/account.php) ---------- */
+
+.wizard-steps {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin: 0 0 14px;
+    padding: 0;
+    list-style: none;
+}
+
+.wizard-steps a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    color: #6B7280;
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.wizard-steps span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border: 2px solid #D1D5DB;
+    border-radius: 50%;
+    background: #fff;
+    font-size: 14px;
+}
+
+.wizard-steps .done span {
+    border-color: #12803F;
+    background: #12803F;
+    color: #fff;
+}
+
+.wizard-steps .current a {
+    color: #073B1F;
+}
+
+.wizard-steps .current span {
+    border-color: #073B1F;
+    background: #073B1F;
+    color: #fff;
+}
+
+.step-count {
+    margin: 0 0 4px;
+    color: #6B7280;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.rider-form h2 {
+    margin-bottom: 4px;
+}
+
+.photo-pick {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 10px;
+}
+
+.photo-pick .avatar-big {
+    flex-shrink: 0;
+}
+
+.form .photo-pick label {
+    margin-top: 0;
+}
+
+.photo-pick input[type="file"] {
+    padding: 6px 0;
+    border: 0;
+    font-size: 13px;
+}
+
+/* Big tap areas for vehicle and payout method */
+.vehicle-pick {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.form .vehicle-option {
+    position: relative;
+    margin: 0;
+}
+
+.vehicle-option input {
+    position: absolute;
+    opacity: 0;
+}
+
+.vehicle-option span {
+    display: block;
+    padding: 12px 6px;
+    border: 1.5px solid #D1D5DB;
+    border-radius: 10px;
+    font-size: 14px;
+    text-align: center;
+    cursor: pointer;
+}
+
+.vehicle-option input:checked + span {
+    border-color: #12803F;
+    background: #F0FDF4;
+    color: #073B1F;
+    font-weight: 700;
+}
+
+.vehicle-option input:focus-visible + span {
+    outline: 2px solid #12803F;
+    outline-offset: 2px;
+}
+
+.wizard-buttons {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.form .wizard-buttons .btn {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    margin-top: 0;
+    text-align: center;
+}
+
+.rider-me {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.rider-me div {
+    display: grid;
+    gap: 4px;
+    justify-items: start;
+}
+
+.logout-btn {
+    margin-top: 10px;
+}
+
+.approve-who {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.approve-who h2 {
+    margin: 0;
+}
+
+.waiting-jobs .map {
+    margin-top: 12px;
+    text-align: left;
+}
+
+/* ---------- Chat (account/chat.php) ---------- */
+
+.chat-box {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.chat-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #F1F3EF;
+}
+
+.chat-head div {
+    display: grid;
+    flex: 1;
+}
+
+.chat-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    height: 50vh;
+    min-height: 260px;
+    padding: 4px 2px;
+    overflow-y: auto;
+}
+
+.chat-empty {
+    margin: auto;
+}
+
+.bubble {
+    align-self: flex-start;
+    max-width: 80%;
+    padding: 8px 12px;
+    border-radius: 14px 14px 14px 4px;
+    background: #F1F3EF;
+    font-size: 15px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.bubble.mine {
+    align-self: flex-end;
+    border-radius: 14px 14px 4px 14px;
+    background: #12803F;
+    color: #fff;
+}
+
+.bubble small {
+    display: block;
+    margin-top: 2px;
+    font-size: 11px;
+    opacity: 0.7;
+}
+
+.quick-replies {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.quick-reply {
+    flex-shrink: 0;
+    padding: 6px 12px;
+    border: 1px solid #D1D5DB;
+    border-radius: 16px;
+    background: #fff;
+    font-family: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.chat-form {
+    display: flex;
+    gap: 8px;
+}
+
+.chat-form input {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 12px;
+    border: 1px solid #ccc;
+    border-radius: 20px;
+    font-family: inherit;
+    font-size: 15px;
+}
+
+.chat-closed {
+    margin: 0;
+}
+
+/* ---------- Delivery code pad (rider/deliver.php, js/code-pad.js) ---------- */
+
+.code-boxes,
+.code-form.pad-on input[name="code"] {
+    display: none;
+}
+
+.code-form.pad-on .code-boxes {
+    display: grid;
+    grid-template-columns: repeat(4, 56px);
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.code-boxes span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 62px;
+    border: 2px solid #D1D5DB;
+    border-radius: 12px;
+    font-size: 28px;
+    font-weight: 700;
+}
+
+.code-boxes span.filled {
+    border-color: #12803F;
+}
+
+.code-form.wrong .code-boxes span {
+    border-color: #DC143C;
+}
+
+.keypad {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.keypad[hidden] {
+    display: none;
+}
+
+.keypad button {
+    padding: 14px 0;
+    border: 0;
+    border-radius: 12px;
+    background: #F1F3EF;
+    font-family: inherit;
+    font-size: 22px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.keypad button:active {
+    background: #DCFCE7;
+}
+
+.keypad .key-small {
+    font-size: 15px;
+}
+
+@media (max-width: 420px) {
+    .code-form.pad-on .code-boxes {
+        grid-template-columns: repeat(4, 50px);
+    }
+}
+
+/* ---------- Admin pages ---------- */
+
+/* A small heading in the green menu, like "Platform" */
+.side-heading {
+    margin: 12px 12px 2px;
+    color: #86EFAC;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+/* The admin menu is long: it scrolls by itself on short screens */
+.panel-page .side-menu {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.need-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid #F1F3EF;
+    color: #073B1F;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.need-row:last-child {
+    border-bottom: 0;
+}
+
+.need-row span {
+    color: #12803F;
+}
+
+.need-banner {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 16px;
+    border: 1px solid #FDE68A;
+    background: #FFFBEB;
+    color: #92400E;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.health-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 0 0 12px;
+}
+
+.health-row span:last-child {
+    display: grid;
+}
+
+.health-row small {
+    color: #6B7280;
+}
+
+.health-dot {
+    flex-shrink: 0;
+    width: 10px;
+    height: 10px;
+    margin-top: 5px;
+    border-radius: 50%;
+    background: #22C55E;
+}
+
+.health-row.warn .health-dot {
+    background: #F59E0B;
+}
+
+/* A photo and a name side by side in a table */
+.who-cell {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.who-cell > span {
+    display: grid;
+}
+
+.stat-link {
+    color: inherit;
+    text-decoration: none;
+}
+
+.stat-link:hover {
+    border-color: #12803F;
+}
+
+.table tr.row-blocked td {
+    background: #FFF7F7;
+}
+
+.table tr.selected td {
+    background: #F0FDF4;
+}
+
+.danger-link {
+    color: #9F1239;
+}
+
+.review-card {
+    margin-bottom: 16px;
+}
+
+.review-card.flagged {
+    border-left: 4px solid #DC143C;
+}
+
+.flag-reasons {
+    margin: 10px 0 0;
+    color: #9F1239;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.review-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+.review-actions .btn {
+    padding: 7px 14px;
+    font-size: 14px;
+}
+
+.plain-list {
+    margin: 0 0 12px;
+    padding-left: 18px;
+    line-height: 1.6;
+}
+
+.coupon-code {
+    font-family: Consolas, monospace;
+    letter-spacing: 1px;
+}
+
+.coupon-new input[type="date"],
+.coupon-new input[type="number"] {
+    width: 100%;
+}
+
+.report-dates {
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.report-dates label {
+    font-weight: 600;
+}
+
+.report-dates .btn {
+    padding: 8px 12px;
+    font-size: 14px;
+}
+
+.report-dates .btn.active {
+    border-color: #073B1F;
+    background: #073B1F;
+    color: #fff;
+}
+
+.report-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 16px;
+    margin-top: 16px;
+}
+
+.report-grid .box + .box {
+    margin-top: 0;
+}
+
+.pager {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    margin-top: 16px;
+}
+
+.settings-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 4px 16px;
+}
+
+.settings-grid small {
+    display: block;
+    margin-top: 4px;
+}
+
+.unit-input {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.unit-input span {
+    flex-shrink: 0;
+    color: #6B7280;
+    font-size: 14px;
+}
+
+.settings-form .btn {
+    margin-top: 20px;
+}
+
+.approve-panel .map {
+    margin-bottom: 12px;
+}
+
+/* ---------- The shop's approval steps (vendor pages) ---------- */
+
+.shop-status {
+    margin-bottom: 16px;
+}
+
+.shop-status.waiting {
+    border: 1px solid #FDE68A;
+    background: #FFFBEB;
+}
+
+.status-steps {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin: 12px 0 8px;
+    padding: 0;
+    list-style: none;
+    counter-reset: step;
+}
+
+.status-steps li {
+    padding-top: 30px;
+    position: relative;
+    color: #6B7280;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: center;
+    counter-increment: step;
+}
+
+.status-steps li::before {
+    content: counter(step);
+    position: absolute;
+    top: 0;
+    left: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    margin-left: -12px;
+    border: 2px solid #D1D5DB;
+    border-radius: 50%;
+    background: #fff;
+    font-size: 12px;
+}
+
+.status-steps li.done {
+    color: #12803F;
+}
+
+.status-steps li.done::before {
+    content: "✓";
+    border-color: #12803F;
+    background: #12803F;
+    color: #fff;
+}
+
+.status-steps li.current {
+    color: #92400E;
+}
+
+.status-steps li.current::before {
+    border-color: #F59E0B;
+    background: #F59E0B;
+    color: #fff;
+}
+
+@media (max-width: 800px) {
+    /* The menu is one row that scrolls sideways: no headings, and it does not scroll down */
+    .side-heading {
+        display: none;
+    }
+
+    .panel-page .side-menu {
+        flex: none;
+        overflow-y: visible;
+    }
+
+    .status-steps {
+        grid-template-columns: repeat(2, 1fr);
+        row-gap: 12px;
+    }
+}
+
+/* A short order row for a narrow column (admin overview) */
+.mini-order {
+    display: grid;
+    gap: 2px;
+    padding: 10px 0;
+    border-bottom: 1px solid #F1F3EF;
+    color: inherit;
+    font-size: 14px;
+    text-decoration: none;
+}
+
+.mini-order:last-child {
+    border-bottom: 0;
+}
+
+.mini-order-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+/* In the narrow right column the buttons go one under the other */
+.approve-panel .approve-buttons {
+    flex-direction: column;
+    align-items: stretch;
+    margin-top: 14px;
+}
+
+.approve-panel .reject-form {
+    flex-direction: column;
+}
+
+.approve-panel .reject-form input {
+    min-width: 0;
+}
+
+.settings-form h2.form-section:first-of-type {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+}
+
+/* "Code for order #248" on the rider's delivery page */
+.code-form .code-label {
+    font-size: 17px;
+}
+
+/* ---------- Giving a job back (rider job card) ---------- */
+
+.cancel-job {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid #F1F3EF;
+}
+
+.cancel-job summary {
+    color: #9F1239;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.cancel-job form {
+    display: grid;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.cancel-job .note {
+    margin: 0;
+}
+
+.cancel-reason {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border: 1px solid #E5E7EB;
+    border-radius: 10px;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+.cancel-reason:has(input:checked) {
+    border-color: #DC143C;
+    background: #FFF1F2;
+}
+
+.cancel-note {
+    margin-top: 14px;
+}
+
+/* Chat: a message from a rider who gave the job back */
+.bubble.old {
+    background: #F3F4F6;
+    color: #4B5563;
+}
+
+.bubble-who {
+    display: block;
+    margin-bottom: 2px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+/* Admin users: "Not verified" with a button, under the email */
+.verify-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 4px;
 }

@@ -1,7 +1,7 @@
 <?php
 // For a product sold by weight (vegetables, fruits): buttons 250 g / 500 g / 1 kg, the price, and Add.
 // The price changes when you choose another weight (weight.js).
-// Needs $product (with price for 1 kg, stock in grams, is_open) and $back.
+// Needs $product (with price for 1 kg, stock in grams, open_now) and $back. too_far: see cart-buttons.php.
 $inCart = cartAmount($product['product_id']);
 $left = $product['stock'] - $inCart;
 
@@ -15,8 +15,10 @@ foreach (WEIGHTS as $grams) {
 ?>
 <?php if (!inStock($product)): ?>
     <div class="product-bottom"><span class="sold-out">Out of stock</span></div>
-<?php elseif (!$product['is_open']): ?>
+<?php elseif (!$product['open_now']): ?>
     <div class="product-bottom"><span class="sold-out">Shop closed</span></div>
+<?php elseif (!empty($product['too_far'])): ?>
+    <div class="product-bottom"><span class="sold-out">Too far</span></div>
 <?php else: ?>
     <form method="post" action="<?= BASE_URL ?>customer/cart.php" class="weight-form">
         <?= tokenField() ?>

@@ -2,8 +2,7 @@
 // Forgot password, step 1: the visitor types their email and we email them a link.
 // The link opens reset-password.php, where they choose a new password.
 require __DIR__ . '/../includes/db.php';
-require __DIR__ . '/../includes/mail.php';
-require __DIR__ . '/../includes/reset-email.php';
+require __DIR__ . '/../includes/account-emails.php';
 
 // Already logged in
 if (isset($_SESSION['user_id'])) {
@@ -46,7 +45,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             $link = SITE_URL . '/account/reset-password.php?code=' . $code;
 
-            // Plain version of the email (the HTML version is in reset-email.php)
+            // Plain version of the email (the HTML version is in includes/account-emails.php)
             $text = "Namaste " . $user['name'] . ",\n\n"
                 . "Someone asked to reset the password for your QuickKart Nepal account.\n\n"
                 . "Open this link to choose a new password:\n"
@@ -70,8 +69,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Forgot password - QuickKart Nepal</title>
-    <link rel="stylesheet" href="<?= BASE_URL ?>css/auth.css">
-    <link rel="stylesheet" href="<?= BASE_URL ?>css/scene.css">
+    <link rel="stylesheet" href="<?= asset('css/auth.css') ?>">
+    <link rel="stylesheet" href="<?= asset('css/scene.css') ?>">
 </head>
 <body>
     <div class="auth-page">
@@ -110,6 +109,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </div>
         </main>
     </div>
-    <script src="<?= BASE_URL ?>js/scene.js"></script>
+    <script src="<?= asset('js/scene.js') ?>"></script>
 </body>
 </html>

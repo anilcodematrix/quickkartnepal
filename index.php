@@ -1,14 +1,20 @@
 <?php
 // Home page. Anyone can see it.
 require __DIR__ . '/includes/db.php';
+require __DIR__ . '/includes/helpers.php';
 $loggedIn = isset($_SESSION['user_id']);
 
-// The 4 nearest shops
-$result = mysqli_query($conn, 'SELECT * FROM shops ORDER BY distance_km LIMIT 4');
-$shops = mysqli_fetch_all($result, MYSQLI_ASSOC);
+// The 4 shops nearest to Tokha-8 (visitors are not logged in, so we don't know where they live)
+$result = mysqli_query($conn, 'SELECT s.* FROM shops s WHERE ' . SHOP_LIVE_SQL . ' ORDER BY ' . distanceSql(DEFAULT_LAT, DEFAULT_LNG) . ' LIMIT 4');
+$shops = [];
+while ($shop = mysqli_fetch_assoc($result)) {
+    $shop = addShopInfo($shop, DEFAULT_LAT, DEFAULT_LNG);
+    $shop['too_far'] = false;   // only a logged in customer has a delivery spot to compare with
+    $shops[] = $shop;
+}
 
 // How many shops there are, for the numbers under the heading
-$shopCount = mysqli_fetch_row(mysqli_query($conn, 'SELECT COUNT(*) FROM shops'))[0];
+$shopCount = mysqli_fetch_row(mysqli_query($conn, 'SELECT COUNT(*) FROM shops s WHERE ' . SHOP_LIVE_SQL))[0];
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -16,8 +22,8 @@ $shopCount = mysqli_fetch_row(mysqli_query($conn, 'SELECT COUNT(*) FROM shops'))
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>QuickKart Nepal</title>
-    <link rel="stylesheet" href="<?= BASE_URL ?>css/home.css">
-    <link rel="stylesheet" href="<?= BASE_URL ?>css/scene.css">
+    <link rel="stylesheet" href="<?= asset('css/home.css') ?>">
+    <link rel="stylesheet" href="<?= asset('css/scene.css') ?>">
 </head>
 <body class="home">
 
@@ -197,7 +203,7 @@ $shopCount = mysqli_fetch_row(mysqli_query($conn, 'SELECT COUNT(*) FROM shops'))
         </div>
     </footer>
 
-    <script src="<?= BASE_URL ?>js/password.js"></script>
-    <script src="<?= BASE_URL ?>js/scene.js"></script>
+    <script src="<?= asset('js/password.js') ?>"></script>
+    <script src="<?= asset('js/scene.js') ?>"></script>
 </body>
 </html>

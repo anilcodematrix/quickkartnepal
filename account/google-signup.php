@@ -65,12 +65,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         // Make the account. It has no password because they sign in with Google.
-        $stmt = mysqli_prepare($conn, 'INSERT INTO users (name, email, phone, google_id, role) VALUES (?, ?, ?, ?, ?)');
+        // Google has checked the email already, so it counts as verified
+        $stmt = mysqli_prepare($conn, 'INSERT INTO users (name, email, phone, google_id, role, email_verified_at) VALUES (?, ?, ?, ?, ?, NOW())');
         mysqli_stmt_bind_param($stmt, 'sssss', $name, $google['email'], $phone, $google['google_id'], $role);
         mysqli_stmt_execute($stmt);
 
         // Log them in
         $userId = mysqli_insert_id($conn);
+
+        // A rider also gets a row for their vehicle and documents (they send them on their Account page)
+        if ($role === 'rider') {
+            $stmt = mysqli_prepare($conn, 'INSERT IGNORE INTO riders (user_id) VALUES (?)');
+            mysqli_stmt_bind_param($stmt, 'i', $userId);
+            mysqli_stmt_execute($stmt);
+        }
         unset($_SESSION['google_signup']);
         session_regenerate_id(true);
         $_SESSION['user_id'] = $userId;
@@ -88,8 +96,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Finish signing up - QuickKart Nepal</title>
-    <link rel="stylesheet" href="<?= BASE_URL ?>css/auth.css">
-    <link rel="stylesheet" href="<?= BASE_URL ?>css/scene.css">
+    <link rel="stylesheet" href="<?= asset('css/auth.css') ?>">
+    <link rel="stylesheet" href="<?= asset('css/scene.css') ?>">
 </head>
 <body>
     <div class="auth-page">
@@ -131,6 +139,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </div>
         </main>
     </div>
-    <script src="<?= BASE_URL ?>js/scene.js"></script>
+    <script src="<?= asset('js/scene.js') ?>"></script>
 </body>
 </html>

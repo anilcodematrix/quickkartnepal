@@ -1,6 +1,6 @@
 <?php
 // One product as a card (dashboard and shop page).
-// Needs $product (a products row with is_open) and $back.
+// Needs $product (a products row with open_now, and too_far on the shop page) and $back.
 // When the row also has shop_name (dashboard), the card links to the shop.
 ?>
 <div class="product-card" id="p<?= $product['product_id'] ?>">

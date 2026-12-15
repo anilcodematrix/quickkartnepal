@@ -2,6 +2,7 @@
 // Dark green menu on the left of the vendor and admin pages.
 // Needs $user, $roleLabel (e.g. "Vendor · Shrestha Kirana"),
 // $menu (a list of [page, label, red number]) and $page (the page that is open now).
+// An item with no page (null) is a small heading, like "Platform".
 // Pages are written from the project folder, like 'vendor/orders.php'.
 require_once __DIR__ . '/avatar.php';
 ?>
@@ -15,6 +16,10 @@ require_once __DIR__ . '/avatar.php';
 
     <nav class="side-menu">
         <?php foreach ($menu as [$link, $label, $count]): ?>
+            <?php if ($link === null): ?>
+                <p class="side-heading"><?= htmlspecialchars($label) ?></p>
+                <?php continue; ?>
+            <?php endif; ?>
             <a href="<?= BASE_URL . $link ?>" class="<?= $link === $page ? 'active' : '' ?>">
                 <?= htmlspecialchars($label) ?>
                 <?php if ($count > 0): ?>
