@@ -1,7 +1,7 @@
 <?php
 // One shop card. Used on the home page and the customer dashboard.
 // Needs $shop (a row from the shops table, with distance, too_far and open_now from addShopInfo())
-// and $i (its place in the list).
+// and $i (its place in the list). When $shop has stars and star_count (customer/shops.php), it shows them too.
 $colours = ['green-bg', 'yellow-bg', 'blue-bg', 'purple-bg'];
 $words = explode(' ', $shop['name']);
 $initials = strtoupper(substr($words[0], 0, 1) . substr($words[1] ?? '', 0, 1));
@@ -22,6 +22,9 @@ $initials = strtoupper(substr($words[0], 0, 1) . substr($words[1] ?? '', 0, 1));
                 <span class="meta-closed"><?= closedText($shop) ?></span>
             <?php endif; ?>
             <span class="meta-km"><?= kmText($shop['distance']) ?> away</span>
+            <?php if (isset($shop['stars']) && $shop['stars'] !== null): ?>
+                <span class="meta-stars">★ <?= number_format($shop['stars'], 1) ?> (<?= $shop['star_count'] ?>)</span>
+            <?php endif; ?>
             <?php if ($shop['too_far']): ?>
                 <span class="meta-closed">Too far to deliver to you</span>
             <?php else: ?>

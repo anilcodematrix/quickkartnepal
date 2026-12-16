@@ -2,16 +2,18 @@
 // One product as a card (dashboard and shop page).
 // Needs $product (a products row with open_now, and too_far on the shop page) and $back.
 // When the row also has shop_name (dashboard), the card links to the shop.
+// The photo and the name open the product's own page.
+$productLink = BASE_URL . 'customer/product.php?id=' . $product['product_id'];
 ?>
 <div class="product-card" id="p<?= $product['product_id'] ?>">
-    <div class="product-photo">
+    <a href="<?= $productLink ?>" class="product-photo">
         <?= productImage($product) ?>
         <?php if (inStock($product) && isLowStock($product)): ?>
             <span class="few-badge">Only <?= stockText($product) ?> left</span>
         <?php endif; ?>
-    </div>
+    </a>
 
-    <h3><?= htmlspecialchars($product['name']) ?></h3>
+    <h3><a href="<?= $productLink ?>"><?= htmlspecialchars($product['name']) ?></a></h3>
     <p class="np"><?= htmlspecialchars($product['name_np'] ?? '') ?></p>
 
     <p class="product-meta">

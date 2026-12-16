@@ -46,8 +46,9 @@ $shopOrder = " ORDER BY $distance > s.delivery_km, $distance";
 if ($search !== '') {
     $like = '%' . $search . '%';
 
-    $stmt = mysqli_prepare($conn, "$productSql AND (p.name LIKE ? OR p.name_np LIKE ?) ORDER BY " . OUT_OF_STOCK_SQL . ", $distance, p.name LIMIT 24");
-    mysqli_stmt_bind_param($stmt, 'ss', $like, $like);
+    // The name in English or Nepali, or the barcode number on the packet
+    $stmt = mysqli_prepare($conn, "$productSql AND (p.name LIKE ? OR p.name_np LIKE ? OR p.barcode = ?) ORDER BY " . OUT_OF_STOCK_SQL . ", $distance, p.name LIMIT 24");
+    mysqli_stmt_bind_param($stmt, 'sss', $like, $like, $search);
     mysqli_stmt_execute($stmt);
     $products = mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
 
@@ -118,7 +119,7 @@ $cart = loadCart($conn);
             <p class="nepali">आज के चाहियो?</p>
 
             <form method="get" action="index.php" class="search">
-                <input type="text" name="q" value="<?= htmlspecialchars($search) ?>" placeholder="Search for rice, milk, eggs or a shop">
+                <input type="text" name="q" value="<?= htmlspecialchars($search) ?>" placeholder="Search for rice, milk, eggs, a shop or a barcode">
                 <button type="submit" class="btn btn-green">Search</button>
             </form>
 
@@ -235,7 +236,7 @@ $cart = loadCart($conn);
 
     <?php include __DIR__ . '/../includes/cart-bar.php'; ?>
 
-    <?php include __DIR__ . '/../includes/footer.php'; ?>
+    <?php $navTab = 'home'; include __DIR__ . '/../includes/footer.php'; ?>
 
     <script src="<?= asset('js/weight.js') ?>"></script>
     <?php include __DIR__ . '/../includes/map-scripts.php'; ?>

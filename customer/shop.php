@@ -42,6 +42,12 @@ $groups = array_filter($groups);
 
 $back = 'shop.php?id=' . $shopId;
 
+// Did the customer save this shop to their favourites? (the heart)
+$stmt = mysqli_prepare($conn, 'SELECT COUNT(*) FROM favourite_shops WHERE user_id = ? AND shop_id = ?');
+mysqli_stmt_bind_param($stmt, 'ii', $user['user_id'], $shopId);
+mysqli_stmt_execute($stmt);
+$favourite = mysqli_fetch_row(mysqli_stmt_get_result($stmt))[0] > 0;
+
 // The shop's first letters, when it has no photo ("Shrestha Kirana" gives "SK")
 $words = explode(' ', $shop['name']);
 $initials = strtoupper(substr($words[0], 0, 1) . substr($words[1] ?? '', 0, 1));
@@ -67,7 +73,7 @@ $cart = loadCart($conn);
     <?php include __DIR__ . '/../includes/top-bar.php'; ?>
 
     <main class="container page-body">
-        <a href="index.php" class="back-link">← All shops</a>
+        <a href="shops.php" class="back-link">← All shops</a>
 
         <?= showFlash() ?>
 
@@ -79,7 +85,17 @@ $cart = loadCart($conn);
             <?php endif; ?>
 
             <div class="shop-head-info">
-                <h1><?= htmlspecialchars($shop['name']) ?></h1>
+                <div class="shop-title">
+                    <h1><?= htmlspecialchars($shop['name']) ?></h1>
+                    <form method="post" action="favourite.php">
+                        <?= tokenField() ?>
+                        <input type="hidden" name="shop_id" value="<?= $shopId ?>">
+                        <input type="hidden" name="back" value="<?= htmlspecialchars($back) ?>">
+                        <button type="submit" class="heart-btn <?= $favourite ? 'on' : '' ?>">
+                            <?= $favourite ? '♥ Saved' : '♡ Save shop' ?>
+                        </button>
+                    </form>
+                </div>
                 <p class="np"><?= htmlspecialchars($shop['name_np'] ?? '') ?></p>
                 <p class="shop-meta">
                     <?php if ($shop['open_now']): ?>
@@ -144,7 +160,7 @@ $cart = loadCart($conn);
 
     <?php include __DIR__ . '/../includes/cart-bar.php'; ?>
 
-    <?php include __DIR__ . '/../includes/footer.php'; ?>
+    <?php $navTab = 'shops'; include __DIR__ . '/../includes/footer.php'; ?>
 
     <script src="<?= asset('js/weight.js') ?>"></script>
     <?php include __DIR__ . '/../includes/map-scripts.php'; ?>

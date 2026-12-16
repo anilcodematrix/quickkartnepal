@@ -234,7 +234,7 @@ $leftForFree = FREE_DELIVERY_FROM - $cart['subtotal'];
         <?php endif; ?>
     </main>
 
-    <?php include __DIR__ . '/../includes/footer.php'; ?>
+    <?php $navTab = 'cart'; include __DIR__ . '/../includes/footer.php'; ?>
 
 </body>
 </html>

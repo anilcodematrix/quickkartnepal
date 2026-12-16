@@ -167,6 +167,12 @@ function giveJob($conn, $orderId, $riderId)
 
     // A rider with a job can't answer another offer: it goes to the next rider
     if ($given) {
+        $stmt = mysqli_prepare($conn, 'SELECT name FROM users WHERE user_id = ?');
+        mysqli_stmt_bind_param($stmt, 'i', $riderId);
+        mysqli_stmt_execute($stmt);
+        $riderName = mysqli_fetch_row(mysqli_stmt_get_result($stmt))[0] ?? 'A rider';
+        notifyCustomer($conn, $orderId, $riderName . ' is your rider for order #' . $orderId . '.');
+
         $stmt = mysqli_prepare($conn, "UPDATE job_offers SET status = 'missed', answered_at = NOW() WHERE user_id = ? AND status = 'waiting' AND order_id != ?");
         mysqli_stmt_bind_param($stmt, 'ii', $riderId, $orderId);
         mysqli_stmt_execute($stmt);
@@ -199,6 +205,7 @@ function cancelJob($conn, $orderId, $riderId, $reason)
     mysqli_stmt_bind_param($stmt, 'iis', $orderId, $riderId, $reason);
     mysqli_stmt_execute($stmt);
 
+    notifyCustomer($conn, $orderId, 'Your rider had to give order #' . $orderId . ' back. We are finding another rider.');
     sendOffers($conn);
     return true;
 }
@@ -322,8 +329,13 @@ function checkAllPickedUp($conn, $orderId)
                                                      WHERE os.order_id = ? AND os.status != 'rejected' AND os.picked_up_at IS NULL)");
     mysqli_stmt_bind_param($stmt, 'ii', $orderId, $orderId);
     mysqli_stmt_execute($stmt);
+    $onTheWay = mysqli_stmt_affected_rows($stmt) === 1;
 
-    return mysqli_stmt_affected_rows($stmt) === 1;
+    if ($onTheWay) {
+        notifyCustomer($conn, $orderId, 'Order #' . $orderId . ' is on the way! Keep your delivery code ready.');
+    }
+
+    return $onTheWay;
 }
 
 // A short text that changes whenever the rider's page should change: online or not, a new offer,

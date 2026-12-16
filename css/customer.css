@@ -494,10 +494,13 @@ img.product-img {
     box-shadow: 0 12px 28px rgba(7, 59, 31, 0.08);
 }
 
-/* Photo at the top of a card, with "Only 750 g left" on it */
+/* Photo at the top of a card, with "Only 750 g left" on it. It is a link to the product page. */
 .product-photo {
     position: relative;
+    display: block;
     margin-bottom: 12px;
+    color: inherit;
+    text-decoration: none;
 }
 
 .product-card .product-img {
@@ -1853,4 +1856,682 @@ h2 .cat-icon {
 /* More than one order on the way: one box each, a little space between them */
 .order-banner + .order-banner {
     margin-top: 8px;
+}
+
+/* ---------- Menu at the bottom on phones and tablets (footer.php) ---------- */
+/* The links in the top bar are hidden under 900px (home.css), so this menu takes their place. */
+
+.customer-tabs {
+    display: none;
+}
+
+.tab-count {
+    position: absolute;
+    top: 4px;
+    left: 50%;
+    min-width: 17px;
+    height: 17px;
+    margin-left: 4px;
+    padding: 0 5px;
+    border-radius: 9px;
+    background: #DC143C;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 17px;
+    text-align: center;
+}
+
+@media (max-width: 900px) {
+    .customer-tabs {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 30;
+        display: flex;
+        border-top: 1px solid #ECEFE9;
+        background: #fff;
+        box-shadow: 0 -6px 18px rgba(7, 59, 31, 0.06);
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .customer-tabs a {
+        position: relative;
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        padding: 8px 0 7px;
+        color: #6B7280;
+        font-size: 11px;
+        font-weight: 600;
+        text-decoration: none;
+    }
+
+    .customer-tabs svg {
+        width: 22px;
+        height: 22px;
+    }
+
+    .customer-tabs a.active {
+        color: #12803F;
+    }
+
+    /* Room under the page, so the menu does not cover the footer */
+    body:has(.customer-tabs) {
+        padding-bottom: 62px;
+    }
+
+    /* The green cart bar sits just above the menu */
+    .cart-bar {
+        bottom: 72px;
+    }
+
+    /* The menu has the cart, so the top bar keeps only the bell and the photo */
+    .top-cart {
+        display: none;
+    }
+}
+
+/* ---------- Notifications (customer/notifications.php) ---------- */
+
+.notes-box {
+    padding: 6px 20px;
+}
+
+.note-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 0;
+    border-bottom: 1px solid #F1F3EF;
+    color: #374151;
+    text-decoration: none;
+}
+
+.note-row:last-child {
+    border-bottom: none;
+}
+
+.note-row:hover .note-text {
+    color: #12803F;
+}
+
+.note-dot {
+    flex-shrink: 0;
+    width: 9px;
+    height: 9px;
+    margin-top: 6px;
+    border-radius: 50%;
+    background: transparent;
+}
+
+.note-row.new .note-dot {
+    background: #DC143C;
+}
+
+.note-row.new .note-text {
+    color: #0F172A;
+    font-weight: 600;
+}
+
+.note-text small {
+    display: block;
+    margin-top: 2px;
+    color: #6B7280;
+    font-weight: 400;
+}
+
+.notes-box .empty {
+    padding: 14px 0;
+}
+
+/* ---------- My orders (customer/orders.php) ---------- */
+
+.order-cards {
+    display: grid;
+    gap: 12px;
+    margin-top: 18px;
+}
+
+.order-card {
+    padding: 18px 20px;
+}
+
+.order-card.active {
+    border-color: #BBF7D0;
+}
+
+.order-card-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.order-card-head h2 {
+    margin: 0;
+    font-size: 17px;
+}
+
+.order-card-head h2 a {
+    color: #0F172A;
+    text-decoration: none;
+}
+
+.order-card-head h2 a:hover {
+    color: #12803F;
+}
+
+.order-card-head .muted {
+    margin: 2px 0 0;
+    font-size: 13px;
+}
+
+.order-card-items {
+    margin: 12px 0 0;
+    color: #4B5563;
+    font-size: 14px;
+}
+
+.order-card-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid #F1F3EF;
+}
+
+.order-card-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.order-card-buttons .btn {
+    padding: 8px 14px;
+    font-size: 14px;
+}
+
+.order-card-buttons form {
+    display: flex;
+    margin: 0;
+}
+
+.order-card-buttons .btn {
+    white-space: nowrap;
+}
+
+/* ---------- All shops (customer/shops.php) and the heart ---------- */
+
+.shops-search {
+    margin-top: 0;
+}
+
+.shops-search input {
+    border: 1px solid #DDE3DA;
+}
+
+.shops-tools {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    margin-bottom: 18px;
+}
+
+.shops-tools .chips {
+    margin-top: 16px;
+}
+
+.sort-links {
+    display: flex;
+    gap: 10px;
+    margin: 16px 0 0;
+    color: #6B7280;
+    font-size: 14px;
+}
+
+.sort-links a {
+    color: #4B5563;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.sort-links a.on {
+    color: #12803F;
+    text-decoration: underline;
+}
+
+/* The heart sits on the top right corner of a shop card */
+.shop-wrap {
+    position: relative;
+}
+
+.shop-wrap .shop {
+    height: 100%;
+}
+
+.heart-form {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    margin: 0;
+}
+
+.heart {
+    width: 36px;
+    height: 36px;
+    border: none;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+    color: #6B7280;
+    font-size: 19px;
+    line-height: 36px;
+    cursor: pointer;
+}
+
+.heart:hover,
+.heart.on {
+    color: #DC143C;
+}
+
+.meta-stars {
+    background: #FEF3C7;
+    color: #92400E;
+}
+
+.meta-few {
+    background: #FEF3C7;
+    color: #92400E;
+}
+
+/* "♡ Save shop" in the green banner on a shop's page */
+.shop-title {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+}
+
+.shop-title form {
+    margin: 0;
+}
+
+.heart-btn {
+    padding: 6px 14px;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    border-radius: 20px;
+    background: transparent;
+    color: #fff;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.heart-btn:hover {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.heart-btn.on {
+    border-color: #fff;
+    background: #fff;
+    color: #DC143C;
+}
+
+/* ---------- One product (customer/product.php) ---------- */
+
+.product-card h3 a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.product-card h3 a:hover {
+    color: #12803F;
+}
+
+.product-page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 32px;
+    padding: 24px;
+    border: 1px solid #ECEFE9;
+    border-radius: 20px;
+    background: #fff;
+}
+
+.product-big .product-img.big {
+    width: 100%;
+    height: 340px;
+    padding: 24px;
+    border-radius: 16px;
+    background: #F7F8F5;
+    object-fit: contain;
+}
+
+.product-big .product-img.big.letter {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 96px;
+}
+
+.product-about .chip {
+    display: inline-block;
+}
+
+.product-about h1 {
+    margin: 14px 0 0;
+    font-size: 30px;
+    color: #0F172A;
+}
+
+.product-about .np {
+    font-size: 17px;
+}
+
+.product-price-big {
+    margin: 14px 0 10px;
+    font-size: 28px;
+    font-weight: 800;
+    color: #073B1F;
+}
+
+.product-price-big span {
+    color: #6B7280;
+    font-size: 15px;
+    font-weight: 500;
+}
+
+.buy-box {
+    max-width: 320px;
+    margin: 18px 0;
+}
+
+.buy-box .product-bottom {
+    padding-top: 0;
+}
+
+.sold-by {
+    display: block;
+    margin-top: 18px;
+    padding: 16px;
+    border: 1px solid #ECEFE9;
+    border-radius: 14px;
+    color: inherit;
+    text-decoration: none;
+}
+
+.sold-by:hover {
+    border-color: #12803F;
+}
+
+.sold-by-label {
+    display: block;
+    color: #6B7280;
+    font-size: 13px;
+}
+
+.sold-by strong {
+    display: block;
+    margin: 2px 0 8px;
+    font-size: 17px;
+}
+
+.other-shops {
+    padding: 4px 20px;
+}
+
+.other-shop {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 0;
+    border-bottom: 1px solid #F1F3EF;
+    color: inherit;
+    text-decoration: none;
+}
+
+.other-shop:last-child {
+    border-bottom: none;
+}
+
+.other-shop:hover strong:first-child {
+    color: #12803F;
+}
+
+.other-shop > span strong,
+.other-shop > span .muted {
+    display: block;
+}
+
+.other-shop > strong {
+    white-space: nowrap;
+}
+
+.other-shop > strong .muted {
+    font-weight: 400;
+}
+
+/* ---------- My account (customer/account.php) ---------- */
+
+.account-head {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.account-head h1 {
+    margin: 0 0 4px;
+    font-size: 24px;
+}
+
+.account-head .muted {
+    margin: 2px 0 0;
+    font-size: 14px;
+}
+
+.account-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin: 14px 0;
+}
+
+.account-stats .box {
+    padding: 16px;
+    text-align: center;
+}
+
+.account-stats strong {
+    display: block;
+    font-size: 20px;
+    color: #073B1F;
+}
+
+.account-stats span {
+    color: #6B7280;
+    font-size: 13px;
+}
+
+.account-links {
+    padding: 4px 20px;
+}
+
+.account-links a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 0;
+    border-bottom: 1px solid #F1F3EF;
+    color: #0F172A;
+    text-decoration: none;
+}
+
+.account-links a:last-child {
+    border-bottom: none;
+}
+
+.account-links a:hover strong {
+    color: #12803F;
+}
+
+.account-links small {
+    display: block;
+    margin-top: 2px;
+    color: #6B7280;
+    font-size: 13px;
+}
+
+.account-links .arrow {
+    color: #9CA3AF;
+    font-size: 24px;
+}
+
+.account-links .logout-link strong {
+    color: #DC143C;
+}
+
+.profile-links {
+    margin-top: 20px;
+}
+
+/* ---------- Saved places (customer/location.php and checkout) ---------- */
+
+.places {
+    margin-bottom: 16px;
+    padding: 18px 20px 6px;
+}
+
+.places h2 {
+    margin-bottom: 4px;
+}
+
+.place-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid #F1F3EF;
+}
+
+.place-row:last-child {
+    border-bottom: none;
+}
+
+.place-row small {
+    display: block;
+    margin-top: 2px;
+    color: #6B7280;
+    font-size: 13px;
+}
+
+.place-row .status {
+    margin-left: 6px;
+    padding: 2px 9px;
+    font-size: 12px;
+}
+
+.place-buttons {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    gap: 12px;
+    margin: 0;
+}
+
+.place-buttons .btn {
+    padding: 7px 14px;
+    font-size: 14px;
+}
+
+.place-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 10px;
+}
+
+.place-chips .chip {
+    padding: 6px 14px;
+}
+
+/* ---------- New pages on phones ---------- */
+
+@media (max-width: 900px) {
+    .product-page {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 18px;
+    }
+
+    .product-big .product-img.big {
+        height: 240px;
+    }
+
+    .account-stats {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+@media (max-width: 600px) {
+    .product-page {
+        padding: 16px;
+    }
+
+    .product-about h1 {
+        font-size: 24px;
+    }
+
+    .buy-box {
+        max-width: none;
+    }
+
+    .account-head {
+        flex-direction: column;
+        text-align: center;
+    }
+
+    .order-card-foot {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .order-card-buttons > * {
+        flex: 1 1 auto;
+    }
+
+    /* Long shop names stay clear of the heart */
+    .shop-wrap .shop h3 {
+        padding-right: 40px;
+    }
+
+    .order-card-buttons .btn {
+        width: 100%;
+        text-align: center;
+    }
+
+    .place-row {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .shops-tools {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .sort-links {
+        margin-top: 0;
+    }
 }

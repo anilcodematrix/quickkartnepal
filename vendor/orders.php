@@ -57,6 +57,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         updateOrderStatus($conn, $orderId);
 
+        // Tell the customer (the bell on their pages)
+        $stmt = mysqli_prepare($conn, 'SELECT status FROM orders WHERE order_id = ?');
+        mysqli_stmt_bind_param($stmt, 'i', $orderId);
+        mysqli_stmt_execute($stmt);
+        $orderNow = mysqli_fetch_row(mysqli_stmt_get_result($stmt))[0];
+        if ($action === 'accept') {
+            notifyCustomer($conn, $orderId, $shop['name'] . ' accepted your order #' . $orderId . ' and is packing it.');
+        } elseif ($action === 'reject' && $orderNow === 'cancelled') {
+            notifyCustomer($conn, $orderId, 'Order #' . $orderId . ' was cancelled: the shop can\'t give the items. You pay nothing.');
+        } elseif ($action === 'reject') {
+            notifyCustomer($conn, $orderId, $shop['name'] . ' can\'t give its items for order #' . $orderId . '. You won\'t pay for them; the rest is still coming.');
+        } elseif ($action === 'ready' && $orderNow === 'ready') {
+            notifyCustomer($conn, $orderId, 'Every shop has packed order #' . $orderId . '. A rider will bring it soon.');
+        }
+
         $messages = [
             'accept' => 'Order #' . $orderId . ' accepted. Pack the items, then press "Packed".',
             'reject' => 'You said no to order #' . $orderId . '. Its items are back in your stock.',

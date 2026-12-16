@@ -5,7 +5,7 @@ A grocery delivery website for local kirana shops in Nepal. Customers order from
 Right now the project has:
 
 - a home page, sign up (password typed twice, then a "Verify your email" email) / log in (also with Google) and forgot password
-- **customers**: put their home on a map, see only the shops that deliver there (with the real distance), search products and shops, browse by category, a cart with items from many shops, checkout with cash on delivery, order tracking on a map with a 4 digit delivery code, cancel an order, "Buy again"
+- **customers**: put their home on a map, see only the shops that deliver there (with the real distance), search products and shops (or a barcode), browse by category, a page for every product, a list of all shops with filters, favourite shops, saved places (Home, Work...), a cart with items from many shops, checkout with cash on delivery, order tracking on a map with a 4 digit delivery code, cancel an order, My orders with **Order again**, a notifications bell, and a menu at the bottom on phones (see **Customer pages** below)
 - **vegetables and fruits by weight**: the customer picks 250 g, 500 g or 1 kg and the price changes with the weight
 - **vendors**: set up a shop and put it on the map, choose how far they deliver and their opening hours, add products with photos, barcodes and stock (by piece or by weight), an **Add stock** box for new deliveries (scan or type the barcode), stock batches with their own expiry dates, accept / reject / pack orders with a map of where each order goes, open or close the shop, a sales chart for this week, low stock and near expiry alerts, sales & payouts, and a demand forecast
 - **riders** (a phone page with Jobs, Earnings, History and Account at the bottom): become a rider in 4 steps (you, vehicle, documents, payouts) and get approved, go online or offline, get job offers with a 60 second timer, a map of the trip, directions in Google Maps, share their live location (only if they press Allow), call or chat with the customer, collect from each shop, confirm the delivery with the customer's code on a number pad, earnings by week or month with their rating, weekly cash statements and all past deliveries
@@ -25,6 +25,21 @@ Khalti and eSewa are shown as "coming soon". More features will be added step by
 
 Settings (the admin changes them on **Settings**; the usual numbers are in `includes/helpers.php`): 10% commission for QuickKart, NPR 49 delivery,
 free delivery from NPR 1,000, the rider earns NPR 49 a delivery and NPR 20 more for each extra shop, 60 seconds to answer a job offer, up to 3 riders are asked.
+
+## Customer pages
+
+- **Menu**: on a computer the top bar has Home, Shops, My orders and Account. On a phone or tablet (under 900 px wide) a menu at the bottom has **Home**, **Shops**, **Cart**, **Orders** and **Account**, with the number of items on the cart.
+- **Notifications (the bell)**: the customer gets a message when a shop accepts or can't give its items, when everything is packed, when a rider takes the order (or gives it back), when it is on the way, and when it is delivered (with a link to rate it). The red number shows the new ones; opening the list marks them as seen.
+- **All shops** (`customer/shops.php`): search by name or place, show **All shops**, **Open now**, **Delivers to me** or **Favourites**, and sort by **Nearest**, **Best rated** or **Name**.
+- **Favourite shops**: the ♡ on a shop card or on a shop's page saves it; press it again to take it off.
+- **A product's page** (`customer/product.php`): opens from the photo or name on any product card. A big photo, price, stock, the Add button and the shop that sells it, then:
+  - **Also sold at**: the same product in other shops, cheapest first (shops that deliver to you come first).
+  - **Often bought together**: products that were in the same orders. A product nobody has bought yet shows more from the same shop instead.
+- **Search by barcode**: typing (or scanning) the barcode number in the search box finds that product.
+- **My orders** (`customer/orders.php`): tabs **All**, **On the way**, **Delivered** and **Cancelled**. Each order shows its shops, the first items and the total, with **Track order** or **See order**, and **★ Rate it** when a delivered order is not rated yet.
+- **Order again**: puts every item of a delivered or cancelled order back in the cart, as much as the shop still has. It says what was not added and why: the product is no longer sold, the shop is closed or too far, or it ran out.
+- **Saved places**: on the delivery spot page, type a name like **Home** or **Work** to save the spot (up to 10; the same name changes that place). **Use this** switches to a saved place, and at checkout the saved places are buttons above the map.
+- **My account** (`customer/account.php`): name, delivery spot, numbers (orders, delivered, money spent, favourite shops) and links to everything above, the profile page and Log out.
 
 ## Vegetables and fruits by weight
 
@@ -327,7 +342,7 @@ If no email arrives, the reason is written at the end of `C:\xampp\apache\logs\e
 QuickKartNepal/
 ├── index.php      home page
 ├── account/       log in, sign up, log out, forgot password, Google sign in, my profile
-├── customer/      customer pages: dashboard, delivery spot, shop, cart, checkout, order
+├── customer/      customer pages: dashboard, all shops, shop, product, cart, checkout, my orders, order, notifications, account, delivery spot
 ├── vendor/        vendor pages: dashboard, orders, products, demand forecast, sales & payouts, my shop
 ├── rider/         rider pages: jobs, deliver, earnings, history, account
 ├── admin/         admin console
@@ -366,7 +381,7 @@ QuickKartNepal/
 | `login.php` | Log in |
 | `logout.php` | Log out |
 | `dashboard.php` | Sends you to your own dashboard after login (customer, vendor, rider or admin) |
-| `profile.php` | My account, my orders, change your details and photo, change or set your password |
+| `profile.php` | Your details and photo, change or set your password, how you log in |
 | `forgot-password.php` | Forgot password: type your email to get a reset link |
 | `reset-password.php` | The link in the email opens this page to choose a new password |
 | `google-login.php` | Sends you to Google to sign in |
@@ -378,12 +393,18 @@ QuickKartNepal/
 
 | File | What it does |
 |---|---|
-| `index.php` | Customer dashboard: delivery spot, search, categories, current order, buy again, fresh vegetables and fruits, a map and list of the shops that deliver to you |
-| `location.php` | Put your home on the map (your delivery spot) and its address |
+| `index.php` | Customer dashboard: delivery spot, search (also by barcode), categories, current order, buy again, fresh vegetables and fruits, a map and list of the shops that deliver to you |
+| `location.php` | Put your home on the map (your delivery spot) and its address; save it as Home, Work...; use or delete a saved place |
+| `shops.php` | All shops: search, Open now / Delivers to me / Favourites, sort by distance, stars or name, the ♡ on each shop |
+| `favourite.php` | The ♡ button sends here: saves the shop to the favourites or takes it off |
+| `product.php` | One product: big photo, price, stock, Add, the shop that sells it, also sold at, often bought together |
 | `shop.php` | One shop and all its products, with its hours, distance, a small map, weight buttons and Add buttons |
 | `cart.php` | The cart, grouped by shop, with the bill and free delivery progress; stops checkout if a shop is closed or too far |
 | `checkout.php` | Delivery spot on the map, address, phone, payment, then places the order |
 | `order.php` | One order: timeline, map with the shops, home and rider, arriving time, delivery code, rider, items from each shop, cancel (the admin can open every order) |
+| `orders.php` | My orders in tabs, with Track, Rate it and Order again |
+| `notifications.php` | The list behind the bell: news about the customer's orders, newest first |
+| `account.php` | My account: details, numbers and links to orders, saved places, favourite shops, notifications, profile and Log out |
 
 ### `vendor/`
 
@@ -426,7 +447,7 @@ QuickKartNepal/
 | File | What it does |
 |---|---|
 | `db.php` | Database connection, `BASE_URL`, and Nepal time for PHP and MySQL |
-| `helpers.php` | Settings (commission, delivery fee, weights, map start point...) and small functions used on many pages: cart, money, stock, batches, expiry, opening hours, distances, weeks, payouts, status labels, photo upload |
+| `helpers.php` | Settings (commission, delivery fee, weights, map start point...) and small functions used on many pages: cart, money, stock, batches, expiry, opening hours, distances, weeks, payouts, status labels, photo upload, coupons, customer notifications |
 | `map-picker.php` | The map to choose a spot: search box, Find, Use my location, and the hidden latitude / longitude boxes |
 | `map-scripts.php` | Loads the Leaflet map library and `js/map.js` (put at the end of a page that has a map) |
 | `admin.php` | Shared by the admin pages: the menu with red numbers, unpaid shop weeks, unsettled rider weeks, flagged reviews |
@@ -435,16 +456,16 @@ QuickKartNepal/
 | `riders.php` | Rider settings and functions: what a rider earns, the trip order, job offers to the nearest rider, giving a job, weekly cash, the bottom menu |
 | `charts.php` | Line chart, bar chart and busy hours grid, drawn as SVG (no chart library), each with "Show as table" |
 | `forecast.php` | The demand forecast maths: the 5 methods, testing them (MAE) and standard deviation |
-| `top-bar.php` | Top bar of the customer pages, with the cart button |
+| `top-bar.php` | Top bar of the customer pages: Home, Shops, My orders, Account, the bell with new notifications, and the cart |
 | `sidebar.php` | Green menu on the left of the vendor and admin pages |
-| `footer.php` | Footer of the pages after login |
-| `user-menu.php` | Photo and name at the top right, with a menu for "My profile" and "Log out" |
+| `footer.php` | Footer of the pages after login, and for customers the menu at the bottom on phones |
+| `user-menu.php` | Photo and name at the top right, with a menu for "My account" and "My orders" (customers), "My profile" and "Log out" |
 | `avatar.php` | Shows a user's photo, or the first letters of their name in a circle |
-| `product-card.php` | One product as a small card |
+| `product-card.php` | One product as a small card; the photo and name open the product's page |
 | `weight-picker.php` | The 250 g / 500 g / 1 kg buttons and the price for vegetables and fruits |
 | `cart-buttons.php` | The Add button, or − 2 + when the product is already in the cart |
 | `cart-bar.php` | Green bar at the bottom: items, shops, total, View cart |
-| `shop-card.php` | One shop card with distance, a rough delivery time, open or closed, and "Too far" |
+| `shop-card.php` | One shop card with distance, a rough delivery time, open or closed, "Too far", and stars on the All shops page |
 | `auth-side.php` | Green left side of the login and sign up pages |
 | `basket-scene.php` | The 3D basket of groceries (home, login and sign up pages) |
 | `role-cards.php` | The Customer / Shop owner / Rider cards (both sign up pages) |
@@ -476,4 +497,4 @@ QuickKartNepal/
 | `uploads/profile/` | Profile photos people upload (not uploaded to GitHub) |
 | `uploads/shops/`, `uploads/products/` | Shop and product photos vendors upload (not uploaded to GitHub) |
 | `uploads/riders/` | Riders' document photos (not uploaded to GitHub). Its `.htaccess` stops the browser opening them |
-| `database/database.sql` | Creates the database, the tables (users, shops, products, product_batches, orders, order_shops, order_items, payouts, riders, job_offers, rider_payouts, messages, reviews, coupons, settings, audit_logs) and the default admin account |
+| `database/database.sql` | Creates the database, the tables (users, shops, products, product_batches, orders, order_shops, order_items, payouts, riders, job_offers, rider_payouts, messages, reviews, coupons, settings, audit_logs, notifications, addresses, favourite_shops) and the default admin account |

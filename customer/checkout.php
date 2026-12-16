@@ -33,6 +33,20 @@ $saveAddress = !$user['address'];
 $pickLat = $lat;
 $pickLng = $lng;
 
+// Saved places (Home, Work…). Picking one above the map (checkout.php?place=3) moves the pin there and fills in the address.
+$stmt = mysqli_prepare($conn, 'SELECT * FROM addresses WHERE user_id = ? ORDER BY label');
+mysqli_stmt_bind_param($stmt, 'i', $user['user_id']);
+mysqli_stmt_execute($stmt);
+$places = mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
+
+foreach ($places as $place) {
+    if ($place['address_id'] === (int) ($_GET['place'] ?? 0)) {
+        $pickLat = (float) $place['latitude'];
+        $pickLng = (float) $place['longitude'];
+        $address = $place['address'];
+    }
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $address = trim($_POST['address'] ?? '');
     $phone = trim($_POST['phone'] ?? '');
@@ -171,6 +185,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <h2>Delivery details</h2>
 
                     <label>Delivery spot</label>
+                    <?php if ($places): ?>
+                        <p class="place-chips">
+                            <?php foreach ($places as $place): ?>
+                                <?php $here = is_numeric($pickLat) && is_numeric($pickLng) && abs($place['latitude'] - $pickLat) < 0.00001 && abs($place['longitude'] - $pickLng) < 0.00001; ?>
+                                <a href="checkout.php?place=<?= $place['address_id'] ?>" class="chip <?= $here ? 'active' : '' ?>"><?= htmlspecialchars($place['label']) ?></a>
+                            <?php endforeach; ?>
+                            <a href="location.php?back=checkout.php#places" class="chip">+ Save a place</a>
+                        </p>
+                    <?php endif; ?>
                     <?php $pickLetter = 'H'; include __DIR__ . '/../includes/map-picker.php'; ?>
 
                     <label for="address">Delivery address</label>
@@ -247,7 +270,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </form>
     </main>
 
-    <?php include __DIR__ . '/../includes/footer.php'; ?>
+    <?php $navTab = 'cart'; include __DIR__ . '/../includes/footer.php'; ?>
 
 <?php include __DIR__ . '/../includes/map-scripts.php'; ?>
 </body>

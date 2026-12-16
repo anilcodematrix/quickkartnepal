@@ -49,6 +49,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                        WHERE order_id = ? AND rider_id = ? AND status = 'picked_up'");
         mysqli_stmt_bind_param($stmt, 'ii', $orderId, $riderId);
         mysqli_stmt_execute($stmt);
+        notifyCustomer($conn, $orderId, 'Order #' . $orderId . ' was delivered. How was it? Tap to rate it.', '#review');
 
         // The rider is at the customer's spot now: the next job is offered from here (only while they are online)
         if ($job['latitude'] !== null) {

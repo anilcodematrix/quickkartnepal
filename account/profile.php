@@ -17,7 +17,7 @@ if (empty($_SESSION['token'])) {
     $_SESSION['token'] = bin2hex(random_bytes(16));
 }
 
-$stmt = mysqli_prepare($conn, 'SELECT name, email, phone, address, photo, google_id, password, role, created_at FROM users WHERE user_id = ?');
+$stmt = mysqli_prepare($conn, 'SELECT user_id, name, email, phone, address, photo, google_id, password, role, created_at FROM users WHERE user_id = ?');
 mysqli_stmt_bind_param($stmt, 'i', $userId);
 mysqli_stmt_execute($stmt);
 $user = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
@@ -176,17 +176,6 @@ if ($form === 'photo') {
 
 $hasPassword = $user['password'] !== null;
 
-// A customer's orders, newest first
-$orders = [];
-if ($user['role'] === 'customer') {
-    $stmt = mysqli_prepare($conn, 'SELECT o.order_id, o.status, o.total, o.created_at,
-                                          (SELECT SUM(quantity) FROM order_items i WHERE i.order_id = o.order_id) AS items,
-                                          (SELECT COUNT(*) FROM order_shops os WHERE os.order_id = o.order_id) AS shops
-                                   FROM orders o WHERE o.user_id = ? ORDER BY o.order_id DESC');
-    mysqli_stmt_bind_param($stmt, 'i', $userId);
-    mysqli_stmt_execute($stmt);
-    $orders = mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
-}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -336,28 +325,15 @@ if ($user['role'] === 'customer') {
         </div>
 
         <?php if ($user['role'] === 'customer'): ?>
-            <div class="box orders-box" id="orders">
-                <h2>My orders</h2>
-
-                <?php if (!$orders): ?>
-                    <p class="empty">You have not placed any orders yet. <a href="<?= BASE_URL ?>customer/index.php">Start shopping</a></p>
-                <?php else: ?>
-                    <?php foreach ($orders as $order): ?>
-                        <a href="<?= BASE_URL ?>customer/order.php?id=<?= $order['order_id'] ?>" class="order-row">
-                            <span>
-                                <strong>Order #<?= $order['order_id'] ?></strong>
-                                <span class="muted"><?= date('j M Y', strtotime($order['created_at'])) ?> · <?= $order['items'] ?> <?= $order['items'] == 1 ? 'item' : 'items' ?> from <?= $order['shops'] ?> <?= $order['shops'] == 1 ? 'shop' : 'shops' ?></span>
-                            </span>
-                            <?= orderStatus($order['status']) ?>
-                            <strong><?= money($order['total']) ?></strong>
-                        </a>
-                    <?php endforeach; ?>
-                <?php endif; ?>
-            </div>
+            <p class="note profile-links">
+                <a href="<?= BASE_URL ?>customer/orders.php">My orders</a> ·
+                <a href="<?= BASE_URL ?>customer/location.php">Saved places</a> ·
+                <a href="<?= BASE_URL ?>customer/account.php">Back to my account</a>
+            </p>
         <?php endif; ?>
     </section>
 
-    <?php include __DIR__ . '/../includes/footer.php'; ?>
+    <?php $navTab = 'account'; include __DIR__ . '/../includes/footer.php'; ?>
 
     <script src="<?= asset('js/password.js') ?>"></script>
 </body>

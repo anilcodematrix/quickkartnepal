@@ -1033,3 +1033,25 @@ function auditLog($conn, $adminId, $action, $details)
     mysqli_stmt_bind_param($stmt, 'iss', $adminId, $action, $details);
     mysqli_stmt_execute($stmt);
 }
+
+// ---------- Notifications (the bell on the customer pages) ----------
+
+// Tells the customer of an order that something happened to it. It shows under the bell
+// (customer/notifications.php) with a link to the order. $anchor can add a place on that page, like '#review'.
+function notifyCustomer($conn, $orderId, $message, $anchor = '')
+{
+    $link = 'customer/order.php?id=' . (int) $orderId . $anchor;
+    $stmt = mysqli_prepare($conn, 'INSERT INTO notifications (user_id, order_id, message, link) SELECT user_id, order_id, ?, ? FROM orders WHERE order_id = ?');
+    mysqli_stmt_bind_param($stmt, 'ssi', $message, $link, $orderId);
+    mysqli_stmt_execute($stmt);
+}
+
+// How many notifications the customer has not seen yet (the red number on the bell)
+function unreadNotifications($conn, $userId)
+{
+    $stmt = mysqli_prepare($conn, 'SELECT COUNT(*) FROM notifications WHERE user_id = ? AND read_at IS NULL');
+    mysqli_stmt_bind_param($stmt, 'i', $userId);
+    mysqli_stmt_execute($stmt);
+
+    return (int) mysqli_fetch_row(mysqli_stmt_get_result($stmt))[0];
+}

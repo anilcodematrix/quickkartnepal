@@ -49,6 +49,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'cance
             }
             if ($isAdmin) {
                 auditLog($conn, $user['user_id'], 'order cancelled', 'Order #' . $orderId . ' (was ' . $order['status'] . ')');
+                notifyCustomer($conn, $orderId, 'QuickKart cancelled order #' . $orderId . '. You pay nothing.');
             }
             flash('The order was cancelled.');
         } else {
@@ -180,7 +181,7 @@ require_once __DIR__ . '/../includes/avatar.php';
     <?php include __DIR__ . '/../includes/top-bar.php'; ?>
 
     <main class="container page-body">
-        <a href="<?= $isAdmin ? BASE_URL . 'admin/orders.php' : BASE_URL . 'account/profile.php#orders' ?>" class="back-link">← <?= $isAdmin ? 'All orders' : 'My orders' ?></a>
+        <a href="<?= $isAdmin ? BASE_URL . 'admin/orders.php' : BASE_URL . 'customer/orders.php' ?>" class="back-link">← <?= $isAdmin ? 'All orders' : 'My orders' ?></a>
 
         <?= showFlash() ?>
 
@@ -364,7 +365,7 @@ require_once __DIR__ . '/../includes/avatar.php';
         </div>
     </main>
 
-    <?php include __DIR__ . '/../includes/footer.php'; ?>
+    <?php $navTab = 'orders'; include __DIR__ . '/../includes/footer.php'; ?>
 
 <?php if ($mapPoints): ?>
     <?php include __DIR__ . '/../includes/map-scripts.php'; ?>

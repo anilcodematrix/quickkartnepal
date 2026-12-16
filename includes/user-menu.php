@@ -14,6 +14,10 @@ require_once __DIR__ . '/avatar.php';
             <strong><?= htmlspecialchars($user['name']) ?></strong>
             <span><?= htmlspecialchars($user['email']) ?></span>
         </div>
+        <?php if ($user['role'] === 'customer'): ?>
+            <a href="<?= BASE_URL ?>customer/account.php">My account</a>
+            <a href="<?= BASE_URL ?>customer/orders.php">My orders</a>
+        <?php endif; ?>
         <a href="<?= BASE_URL ?>account/profile.php">My profile</a>
         <a href="<?= BASE_URL ?>account/logout.php" class="menu-logout">Log out</a>
     </div>

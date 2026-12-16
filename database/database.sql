@@ -483,3 +483,44 @@ CREATE TABLE IF NOT EXISTS audit_logs (
     INDEX (created_at),
     FOREIGN KEY (user_id) REFERENCES users (user_id) ON DELETE SET NULL
 );
+
+-- ---------- Customers ----------
+
+-- Messages for the bell at the top of the customer pages (customer/notifications.php):
+-- "Shrestha Kirana accepted your order", "Your order is on the way" ...
+-- link: the page to open (like customer/order.php?id=12). read_at: when the customer saw it (empty = new).
+CREATE TABLE IF NOT EXISTS notifications (
+    notification_id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id    INT NOT NULL,
+    order_id   INT,
+    message    VARCHAR(255) NOT NULL,
+    link       VARCHAR(255),
+    read_at    DATETIME,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    INDEX (user_id, read_at),
+    FOREIGN KEY (user_id) REFERENCES users (user_id) ON DELETE CASCADE,
+    FOREIGN KEY (order_id) REFERENCES orders (order_id) ON DELETE CASCADE
+);
+
+-- A customer's saved places (Home, Work, Mum's house ...), each with its pin on the map.
+-- The spot in use now is still users.address / latitude / longitude; picking a saved place copies it there.
+CREATE TABLE IF NOT EXISTS addresses (
+    address_id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id    INT NOT NULL,
+    label      VARCHAR(30) NOT NULL,
+    address    VARCHAR(255) NOT NULL,
+    latitude   DECIMAL(9,6) NOT NULL,
+    longitude  DECIMAL(9,6) NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users (user_id) ON DELETE CASCADE
+);
+
+-- Shops a customer marked with the heart. user_id is the customer.
+CREATE TABLE IF NOT EXISTS favourite_shops (
+    user_id    INT NOT NULL,
+    shop_id    INT NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id, shop_id),
+    FOREIGN KEY (user_id) REFERENCES users (user_id) ON DELETE CASCADE,
+    FOREIGN KEY (shop_id) REFERENCES shops (shop_id) ON DELETE CASCADE
+);
