@@ -162,6 +162,6 @@ $back = shopsLink([]);
         <?php endif; ?>
     </main>
 
-    <?php $navTab = 'shops'; include __DIR__ . '/../includes/footer.php'; ?>
+    <?php include __DIR__ . '/../includes/footer.php'; ?>
 </body>
 </html>

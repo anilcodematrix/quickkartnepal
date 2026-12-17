@@ -171,12 +171,26 @@ body {
     background: #fff;
 }
 
+/* Customer pages: rounder boxes with a softer border, like the design.
+   :where() keeps these rules weak, so a box with its own padding (order cards, lists) keeps it. */
+:where(.page-body) .box {
+    border-color: #ECEFE9;
+    border-radius: 16px;
+}
+
+@media (max-width: 600px) {
+    :where(.page-body) .box {
+        padding: 18px;
+    }
+}
+
 .empty {
     color: #666;
 }
 
 .account p {
     display: flex;
+    overflow-wrap: anywhere;   /* a long email goes to the next line instead of out of the box */
     margin: 0;
     padding: 10px 0;
     border-bottom: 1px solid #eee;
@@ -190,10 +204,6 @@ body {
     width: 160px;
     flex-shrink: 0;
     color: #666;
-}
-
-.last-section {
-    padding-bottom: 56px;
 }
 
 /* Profile page */
@@ -368,7 +378,8 @@ body {
 
 .block h2 {
     display: flex;
-    align-items: baseline;
+    flex-wrap: wrap;
+    align-items: center;
     gap: 12px;
     margin: 0 0 14px;
     font-size: 20px;
@@ -1858,6 +1869,14 @@ h2 .cat-icon {
     margin-top: 8px;
 }
 
+/* A long name at the top right is cut with "..." so the top bar still fits */
+.user-name {
+    max-width: 150px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 /* ---------- Menu at the bottom on phones and tablets (footer.php) ---------- */
 /* The links in the top bar are hidden under 900px (home.css), so this menu takes their place. */
 
@@ -2143,11 +2162,6 @@ h2 .cat-icon {
     color: #DC143C;
 }
 
-.meta-stars {
-    background: #FEF3C7;
-    color: #92400E;
-}
-
 .meta-few {
     background: #FEF3C7;
     color: #92400E;
@@ -2406,6 +2420,21 @@ h2 .cat-icon {
     margin-top: 20px;
 }
 
+/* The box under the tabs on My orders when there are none */
+.chips + .empty-cart {
+    margin-top: 18px;
+}
+
+/* Product names in the cart open the product's page */
+.product-row h3 a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.product-row h3 a:hover {
+    color: #12803F;
+}
+
 /* ---------- Saved places (customer/location.php and checkout) ---------- */
 
 .places {
@@ -2502,6 +2531,17 @@ h2 .cat-icon {
         text-align: center;
     }
 
+    /* Profile details: the label above its value, so "Delivery address" has room */
+    .account p {
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .account span {
+        width: auto;
+        font-size: 13px;
+    }
+
     .order-card-foot {
         align-items: stretch;
         flex-direction: column;
@@ -2533,5 +2573,248 @@ h2 .cat-icon {
 
     .sort-links {
         margin-top: 0;
+    }
+}
+
+/* ---------- Same look on every customer page ---------- */
+/* Rules here are for the pages of customer/ (and the profile page), which put their content in .page-body
+   and have the menu at the bottom (.customer-tabs). Vendor, rider and admin pages keep their own look. */
+
+/* The footer stays at the bottom of the screen, even when a page is short */
+body:has(.customer-tabs) {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+body:has(.customer-tabs) > main {
+    flex: 1 0 auto;
+    width: 100%;
+}
+
+body:has(.customer-tabs) > .cart-bar {
+    width: 100%;
+}
+
+/* The open page is green in the top bar */
+.links a {
+    position: relative;
+}
+
+.links a.active {
+    color: #12803F;
+    font-weight: 600;
+}
+
+.links a.active::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -23px;           /* sits on the bottom line of the 68px top bar */
+    height: 3px;
+    border-radius: 3px 3px 0 0;
+    background: #12803F;
+}
+
+.cart-link.active {
+    background: #E6F4EA;
+    color: #12803F;
+}
+
+/* A green ring when you move with the Tab key */
+body:has(.customer-tabs) :is(a, button, summary, .chip):focus-visible {
+    outline: 2px solid #12803F;
+    outline-offset: 2px;
+}
+
+/* Page titles */
+:where(.page-body) .page-title {
+    font-size: 28px;
+    line-height: 1.2;
+    color: #0F172A;
+}
+
+:where(.page-body) .page-sub {
+    margin: 6px 0 20px;
+    color: #6B7280;
+}
+
+:where(.page-body) .back-link {
+    margin-bottom: 14px;
+}
+
+/* Messages at the top of a page */
+:where(.page-body) .msg {
+    margin-bottom: 14px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    line-height: 1.5;
+}
+
+/* Text boxes: the same height, corners and green ring everywhere */
+:where(.page-body) .form input:not([type="checkbox"], [type="radio"], [type="file"]),
+:where(.page-body) .coupon-form input,
+:where(.page-body) .review-form textarea,
+.welcome .search input,
+.shops-search input {
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid #DDE3DA;
+    border-radius: 10px;
+    background: #fff;
+    font-size: 15px;
+}
+
+.welcome .search input {
+    border-color: transparent;
+}
+
+:where(.page-body) .form input:not([type="checkbox"], [type="radio"], [type="file"]):focus,
+:where(.page-body) .coupon-form input:focus,
+:where(.page-body) .review-form textarea:focus,
+.welcome .search input:focus,
+.shops-search input:focus {
+    outline: none;
+    border-color: #12803F;
+    box-shadow: 0 0 0 3px rgba(18, 128, 63, 0.18);
+}
+
+:where(.page-body) .form label {
+    color: #1F2937;
+}
+
+/* Buttons next to a text box are as tall as the box */
+.search .btn,
+.coupon-form .btn {
+    min-height: 44px;
+}
+
+/* Box headings */
+:where(.page-body) .box h2 {
+    font-size: 18px;
+    color: #0F172A;
+}
+
+/* "See all" and "Clear" go to the right end of a heading */
+.block h2 .clear-link {
+    margin-left: auto;
+    white-space: nowrap;
+}
+
+/* The button under the boxes on the order page: the same 16px gap as between the boxes */
+.cancel-form .btn-full {
+    margin-top: 0;
+}
+
+/* The "Choose file" button for the profile photo looks like our other buttons */
+:where(.page-body) input[type="file"]::file-selector-button {
+    margin-right: 10px;
+    padding: 7px 14px;
+    border: 1px solid #DDE3DA;
+    border-radius: 8px;
+    background: #fff;
+    color: #073B1F;
+    font-family: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+/* "Track order →" stays on one line */
+.order-banner > span:last-child {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+/* The bottom menu: the open item gets a green bar on top */
+@media (max-width: 900px) {
+    .customer-tabs a.active::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 30%;
+        right: 30%;
+        height: 3px;
+        border-radius: 0 0 3px 3px;
+        background: #12803F;
+    }
+}
+
+@media (max-width: 600px) {
+    .page-body {
+        padding-top: 20px;
+        padding-bottom: 40px;
+    }
+
+    :where(.page-body) .page-title {
+        font-size: 24px;
+    }
+
+    :where(.page-body) .page-sub {
+        margin-bottom: 16px;
+        font-size: 14px;
+    }
+
+    .block {
+        margin-top: 26px;
+    }
+
+    .block h2 {
+        gap: 8px;
+        font-size: 18px;
+    }
+
+    h2 .cat-icon {
+        width: 30px;
+        height: 30px;
+    }
+
+    /* The green strip on the dashboard is shorter: the notes go in one row you can slide */
+    .welcome h1 {
+        font-size: 24px;
+    }
+
+    .welcome .nepali {
+        font-size: 16px;
+    }
+
+    .search {
+        margin-top: 18px;
+    }
+
+    .search .btn {
+        padding: 10px 16px;
+    }
+
+    .perks {
+        flex-wrap: nowrap;
+        margin-right: -20px;
+        padding-right: 20px;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .perks span {
+        flex-shrink: 0;
+    }
+
+    body:has(.customer-tabs) > .cart-bar {
+        width: auto;
+    }
+
+    .order-banner {
+        padding: 14px 16px;
+        font-size: 14px;
+    }
+
+    /* My orders: two buttons in a row ("Rate it" and "Order again"). A button left alone on the last row,
+       like "See order", takes the whole row. */
+    .order-card-buttons {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .order-card-buttons > :last-child:nth-child(odd) {
+        grid-column: 1 / -1;
     }
 }

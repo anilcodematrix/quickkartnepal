@@ -127,6 +127,13 @@ mysqli_stmt_bind_param($stmt, 'i', $orderId);
 mysqli_stmt_execute($stmt);
 $riderGaveBack = mysqli_fetch_row(mysqli_stmt_get_result($stmt))[0] > 0;
 
+// The customer is looking at this order now, so its news under the bell is not new any more
+if (!$isAdmin) {
+    $stmt = mysqli_prepare($conn, 'UPDATE notifications SET read_at = NOW() WHERE user_id = ? AND order_id = ? AND read_at IS NULL');
+    mysqli_stmt_bind_param($stmt, 'ii', $user['user_id'], $orderId);
+    mysqli_stmt_execute($stmt);
+}
+
 $stmt = mysqli_prepare($conn, 'SELECT * FROM reviews WHERE order_id = ?');
 mysqli_stmt_bind_param($stmt, 'i', $orderId);
 mysqli_stmt_execute($stmt);
@@ -355,6 +362,15 @@ require_once __DIR__ . '/../includes/avatar.php';
                     <?php endif; ?>
                 </section>
 
+                <?php if (!$isAdmin && !$active): ?>
+                    <!-- The same items back in the cart (customer/orders.php does it) -->
+                    <form method="post" action="orders.php" class="cancel-form">
+                        <?= tokenField() ?>
+                        <input type="hidden" name="order_id" value="<?= $orderId ?>">
+                        <button type="submit" name="action" value="reorder" class="btn btn-green btn-full">Order again</button>
+                    </form>
+                <?php endif; ?>
+
                 <?php if ($canCancel): ?>
                     <form method="post" action="order.php?id=<?= $orderId ?>" class="cancel-form">
                         <?= tokenField() ?>
@@ -365,7 +381,7 @@ require_once __DIR__ . '/../includes/avatar.php';
         </div>
     </main>
 
-    <?php $navTab = 'orders'; include __DIR__ . '/../includes/footer.php'; ?>
+    <?php include __DIR__ . '/../includes/footer.php'; ?>
 
 <?php if ($mapPoints): ?>
     <?php include __DIR__ . '/../includes/map-scripts.php'; ?>

@@ -28,8 +28,8 @@ free delivery from NPR 1,000, the rider earns NPR 49 a delivery and NPR 20 more 
 
 ## Customer pages
 
-- **Menu**: on a computer the top bar has Home, Shops, My orders and Account. On a phone or tablet (under 900 px wide) a menu at the bottom has **Home**, **Shops**, **Cart**, **Orders** and **Account**, with the number of items on the cart.
-- **Notifications (the bell)**: the customer gets a message when a shop accepts or can't give its items, when everything is packed, when a rider takes the order (or gives it back), when it is on the way, and when it is delivered (with a link to rate it). The red number shows the new ones; opening the list marks them as seen.
+- **Menu**: on a computer the top bar has Home, Shops, My orders and Account. On a phone or tablet (under 900 px wide) a menu at the bottom has **Home**, **Shops**, **Cart**, **Orders** and **Account**, with the number of items on the cart. The page you are on is shown in green in both menus.
+- **Notifications (the bell)**: the customer gets a message when a shop accepts or can't give its items, when everything is packed, when a rider takes the order (or gives it back), when it is on the way, and when it is delivered (with a link to rate it). The red number shows the new ones; opening the list (or that order) marks them as seen.
 - **All shops** (`customer/shops.php`): search by name or place, show **All shops**, **Open now**, **Delivers to me** or **Favourites**, and sort by **Nearest**, **Best rated** or **Name**.
 - **Favourite shops**: the ♡ on a shop card or on a shop's page saves it; press it again to take it off.
 - **A product's page** (`customer/product.php`): opens from the photo or name on any product card. A big photo, price, stock, the Add button and the shop that sells it, then:
@@ -37,7 +37,7 @@ free delivery from NPR 1,000, the rider earns NPR 49 a delivery and NPR 20 more 
   - **Often bought together**: products that were in the same orders. A product nobody has bought yet shows more from the same shop instead.
 - **Search by barcode**: typing (or scanning) the barcode number in the search box finds that product.
 - **My orders** (`customer/orders.php`): tabs **All**, **On the way**, **Delivered** and **Cancelled**. Each order shows its shops, the first items and the total, with **Track order** or **See order**, and **★ Rate it** when a delivered order is not rated yet.
-- **Order again**: puts every item of a delivered or cancelled order back in the cart, as much as the shop still has. It says what was not added and why: the product is no longer sold, the shop is closed or too far, or it ran out.
+- **Order again** (on My orders and on the order's page): puts every item of a delivered or cancelled order back in the cart, as much as the shop still has. It says what was not added and why: the product is no longer sold, the shop is closed or too far, or it ran out.
 - **Saved places**: on the delivery spot page, type a name like **Home** or **Work** to save the spot (up to 10; the same name changes that place). **Use this** switches to a saved place, and at checkout the saved places are buttons above the map.
 - **My account** (`customer/account.php`): name, delivery spot, numbers (orders, delivered, money spent, favourite shops) and links to everything above, the profile page and Log out.
 
@@ -265,6 +265,8 @@ Orders are cash on delivery, so the rider collects the money and QuickKart pays 
 
 **Already have the database from an older copy?** Import `database/database.sql` again. It only adds the new tables and columns; your users, shops and products stay.
 Shops and riders you already have are approved, so they keep working straight away.
+It also renames `product_batches.batch_id` to `product_batch_id` (tables are plural, keys are singular + `_id`) and links `orders.coupon_id` to `coupons`.
+The top of `database.sql` lists which panel (customer, vendor, rider, admin) uses which table.
 
 **Log in from any page.** If you open a page that needs a login (like a shop from the home page), you go back to that page after logging in.
 
@@ -370,7 +372,7 @@ QuickKartNepal/
 
 | File | What it does |
 |---|---|
-| `index.php` | Home page: login box, 3D basket, how it works, nearby shops, vendor and rider sign up |
+| `index.php` | Home page: login box, 3D basket, four promises (cash on delivery, free delivery, live tracking, delivery code), categories, how it works, an example order on a phone, nearby shops with their stars, vendor and rider sign up, questions and answers, a last sign up box and a big footer. Prices and fees come from the settings, so they are always right |
 
 ### `account/`
 
@@ -481,10 +483,12 @@ QuickKartNepal/
 | `css/auth.css` | Styles for the login and sign up pages |
 | `css/home.css` | Styles for the home page (the customer pages also use its top bar, buttons and shop cards) |
 | `css/scene.css` | Styles for the 3D basket |
+| `css/landing.css` | Styles for the new parts of the home page (promises, categories, phone drawing, questions, footer) |
 | `css/customer.css` | Styles for the customer pages, cart, checkout, orders and profile |
 | `css/panel.css` | Styles for the vendor, rider and admin pages |
 | `js/password.js` | Adds an eye button to password boxes to show or hide the password |
 | `js/scene.js` | Tilts the 3D basket when the mouse moves |
+| `js/landing.js` | Home page: shadow under the top bar when you scroll, and boxes that slide in as you reach them |
 | `js/weight.js` | Changes the price when the customer picks 250 g, 500 g or 1 kg |
 | `js/charts.js` | Shows the numbers in a small box when you hover over (or tap) a chart |
 | `js/map.js` | Draws the maps: choose a spot (click, drag the pin, search, my location) and show shops, home and rider |

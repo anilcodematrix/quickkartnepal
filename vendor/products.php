@@ -62,9 +62,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['action'] ?? '', $s
         mysqli_stmt_bind_param($stmt, 'ii', $productId, $shopId);
     } else {
         // The batch must belong to one of this shop's products
-        $stmt = mysqli_prepare($conn, 'SELECT p.*, b.batch_id, b.quantity FROM product_batches b JOIN products p ON p.product_id = b.product_id
-                                       WHERE b.batch_id = ? AND p.shop_id = ?');
-        $batchId = (int) ($_POST['batch_id'] ?? 0);
+        $stmt = mysqli_prepare($conn, 'SELECT p.*, b.product_batch_id, b.quantity FROM product_batches b JOIN products p ON p.product_id = b.product_id
+                                       WHERE b.product_batch_id = ? AND p.shop_id = ?');
+        $batchId = (int) ($_POST['product_batch_id'] ?? 0);
         mysqli_stmt_bind_param($stmt, 'ii', $batchId, $shopId);
     }
     mysqli_stmt_execute($stmt);
@@ -97,8 +97,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['action'] ?? '', $s
             flash('Please choose a real date, or leave it empty.', 'error');
         } else {
             $date = $expiry === '' ? null : $expiry;
-            $stmt = mysqli_prepare($conn, 'UPDATE product_batches SET expiry_date = ? WHERE batch_id = ?');
-            mysqli_stmt_bind_param($stmt, 'si', $date, $target['batch_id']);
+            $stmt = mysqli_prepare($conn, 'UPDATE product_batches SET expiry_date = ? WHERE product_batch_id = ?');
+            mysqli_stmt_bind_param($stmt, 'si', $date, $target['product_batch_id']);
             mysqli_stmt_execute($stmt);
             updateExpiry($conn, $target['product_id']);
             flash('Expiry date saved.');
@@ -110,8 +110,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['action'] ?? '', $s
         mysqli_stmt_bind_param($stmt, 'ii', $target['quantity'], $target['product_id']);
         mysqli_stmt_execute($stmt);
 
-        $stmt = mysqli_prepare($conn, 'DELETE FROM product_batches WHERE batch_id = ?');
-        mysqli_stmt_bind_param($stmt, 'i', $target['batch_id']);
+        $stmt = mysqli_prepare($conn, 'DELETE FROM product_batches WHERE product_batch_id = ?');
+        mysqli_stmt_bind_param($stmt, 'i', $target['product_batch_id']);
         mysqli_stmt_execute($stmt);
         updateExpiry($conn, $target['product_id']);
 
@@ -493,13 +493,13 @@ $menu = vendorMenu($conn, $shop);
                                 <div class="batch-actions">
                                     <form method="post" action="products.php">
                                         <?= tokenField() ?>
-                                        <input type="hidden" name="batch_id" value="<?= $batch['batch_id'] ?>">
+                                        <input type="hidden" name="product_batch_id" value="<?= $batch['product_batch_id'] ?>">
                                         <input type="date" name="expiry_date" value="<?= htmlspecialchars($batch['expiry_date'] ?? '') ?>" aria-label="Expiry date">
                                         <button type="submit" name="action" value="batch_date" class="link-btn">Save date</button>
                                     </form>
                                     <form method="post" action="products.php">
                                         <?= tokenField() ?>
-                                        <input type="hidden" name="batch_id" value="<?= $batch['batch_id'] ?>">
+                                        <input type="hidden" name="product_batch_id" value="<?= $batch['product_batch_id'] ?>">
                                         <button type="submit" name="action" value="remove_batch" class="link-btn danger"
                                                 onclick="return confirm('Take this batch out of your stock? Use this for stock that expired or got damaged.')">Remove</button>
                                     </form>

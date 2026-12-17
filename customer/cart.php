@@ -147,7 +147,7 @@ $leftForFree = FREE_DELIVERY_FROM - $cart['subtotal'];
                                 <div class="product-row" id="p<?= $product['product_id'] ?>-<?= $product['grams'] ?>">
                                     <?= productImage($product) ?>
                                     <div class="product-info">
-                                        <h3><?= htmlspecialchars($product['name']) ?></h3>
+                                        <h3><a href="product.php?id=<?= $product['product_id'] ?>"><?= htmlspecialchars($product['name']) ?></a></h3>
                                         <p class="product-meta">
                                             <?php if ($product['by_weight']): ?>
                                                 <span class="weight-tag"><?= $product['unit'] ?></span>
@@ -234,7 +234,7 @@ $leftForFree = FREE_DELIVERY_FROM - $cart['subtotal'];
         <?php endif; ?>
     </main>
 
-    <?php $navTab = 'cart'; include __DIR__ . '/../includes/footer.php'; ?>
+    <?php include __DIR__ . '/../includes/footer.php'; ?>
 
 </body>
 </html>

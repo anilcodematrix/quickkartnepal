@@ -225,6 +225,6 @@ function itemsText($items)
         <?php endif; ?>
     </main>
 
-    <?php $navTab = 'orders'; include __DIR__ . '/../includes/footer.php'; ?>
+    <?php include __DIR__ . '/../includes/footer.php'; ?>
 </body>
 </html>

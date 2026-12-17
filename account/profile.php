@@ -190,7 +190,10 @@ $hasPassword = $user['password'] !== null;
 
     <?php include __DIR__ . '/../includes/top-bar.php'; ?>
 
-    <section class="section container last-section">
+    <main class="container page-body">
+        <?php if ($user['role'] === 'customer'): ?>
+            <a href="<?= BASE_URL ?>customer/account.php" class="back-link">← My account</a>
+        <?php endif; ?>
         <h1 class="page-title">My profile</h1>
         <p class="page-sub">
             <?= ucfirst($user['role']) ?> account · member since <?= date('d M Y', strtotime($user['created_at'])) ?>
@@ -331,9 +334,9 @@ $hasPassword = $user['password'] !== null;
                 <a href="<?= BASE_URL ?>customer/account.php">Back to my account</a>
             </p>
         <?php endif; ?>
-    </section>
+    </main>
 
-    <?php $navTab = 'account'; include __DIR__ . '/../includes/footer.php'; ?>
+    <?php include __DIR__ . '/../includes/footer.php'; ?>
 
     <script src="<?= asset('js/password.js') ?>"></script>
 </body>

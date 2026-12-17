@@ -7,6 +7,14 @@ SET NAMES utf8mb4;
 CREATE DATABASE IF NOT EXISTS quickkart_nepal;
 USE quickkart_nepal;
 
+-- Which panel uses which table:
+--   Everyone (log in, sign up, profile) : users
+--   Customer (customer/)  : shops, products, orders, order_shops, order_items, reviews, coupons,
+--                           notifications, addresses, favourite_shops, messages (chat with the rider)
+--   Vendor   (vendor/)    : shops, products, product_batches, order_shops, order_items, payouts
+--   Rider    (rider/)     : riders, job_offers, orders, rider_payouts, messages
+--   Admin    (admin/)     : every table above, plus settings and audit_logs
+--
 -- password is empty (NULL) for people who only sign in with Google
 -- reset_code_hash and reset_expires are for "Forgot password" (forgot-password.php):
 -- the hash of the code in the emailed link, and when that link stops working
@@ -172,13 +180,16 @@ ALTER TABLE products
 -- products.stock stays the total, and products.expiry_date is the earliest date of the batches that are left.
 -- A batch with no expiry date (NULL) is sold last.
 CREATE TABLE IF NOT EXISTS product_batches (
-    batch_id    INT AUTO_INCREMENT PRIMARY KEY,
-    product_id  INT NOT NULL,
-    quantity    INT NOT NULL,
-    expiry_date DATE,
-    added_at    DATETIME DEFAULT CURRENT_TIMESTAMP,
+    product_batch_id INT AUTO_INCREMENT PRIMARY KEY,
+    product_id       INT NOT NULL,
+    quantity         INT NOT NULL,
+    expiry_date      DATE,
+    added_at         DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (product_id) REFERENCES products (product_id) ON DELETE CASCADE
 );
+
+-- Older copies of this file called the key batch_id. Safe to run more than once.
+ALTER TABLE product_batches CHANGE COLUMN IF EXISTS batch_id product_batch_id INT NOT NULL AUTO_INCREMENT;
 
 -- Products added before batches existed: their stock becomes one batch. Safe to run more than once.
 INSERT INTO product_batches (product_id, quantity, expiry_date)
@@ -464,6 +475,12 @@ CREATE TABLE IF NOT EXISTS coupons (
     is_active    TINYINT(1) NOT NULL DEFAULT 1,
     created_at   DATETIME DEFAULT CURRENT_TIMESTAMP
 );
+
+-- orders.coupon_id points to the coupon an order used. The orders table is made before coupons,
+-- so the link is added here. Coupons are never deleted on the site (the admin turns them off);
+-- if one is deleted by hand, its orders keep their discount and coupon_id becomes empty. Safe to run more than once.
+ALTER TABLE orders
+    ADD CONSTRAINT fk_orders_coupon FOREIGN KEY IF NOT EXISTS (coupon_id) REFERENCES coupons (coupon_id) ON DELETE SET NULL;
 
 -- Settings the admin can change on admin/settings.php (fees, commission, rider pay ...).
 -- A setting that is not here uses the number written in includes/helpers.php or includes/riders.php.

@@ -1,7 +1,7 @@
 <?php
 // Footer for the pages you see after logging in.
 // For customers on a phone it also has the menu at the bottom: Home, Shops, Cart, Orders, Account.
-// Needs $user. $navTab can say which one is open ('home', 'shops', 'cart', 'orders' or 'account').
+// Needs $user. customerTab() (helpers.php) says which one is open.
 $customerTabs = [
     'home'    => ['customer/index.php', 'Home', '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>'],
     'shops'   => ['customer/shops.php', 'Shops', '<path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9h18"/>'],
@@ -21,9 +21,10 @@ $customerTabs = [
 </footer>
 
 <?php if (isset($user) && $user['role'] === 'customer'): ?>
+    <?php $openTab = customerTab(); ?>
     <nav class="customer-tabs">
         <?php foreach ($customerTabs as $key => [$link, $label, $icon]): ?>
-            <a href="<?= BASE_URL . $link ?>" class="<?= ($navTab ?? '') === $key ? 'active' : '' ?>">
+            <a href="<?= BASE_URL . $link ?>" class="<?= $openTab === $key ? 'active' : '' ?>">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><?= $icon ?></svg>
                 <?= $label ?>
                 <?php if ($key === 'cart' && cartCount() > 0): ?><span class="tab-count"><?= cartCount() ?></span><?php endif; ?>

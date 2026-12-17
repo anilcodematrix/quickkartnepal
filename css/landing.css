@@ -1,0 +1,846 @@
+/* Extra parts of the home page (index.php): the strip of promises, categories, the phone drawing,
+   questions, the last sign up box and the big footer. Loaded after home.css and scene.css. */
+
+/* ---------- Top bar ---------- */
+
+.home .nav {
+    transition: box-shadow 0.2s;
+}
+
+/* js/landing.js adds "scrolled" when the page is scrolled down */
+.home .nav.scrolled {
+    box-shadow: 0 6px 20px rgba(7, 59, 31, 0.08);
+}
+
+/* ---------- Boxes that slide in as you scroll (js/landing.js) ---------- */
+/* Only when JavaScript is on (the "js" class), so without it everything is simply shown. */
+
+.js .reveal {
+    opacity: 0;
+    transform: translateY(18px);
+    transition: opacity 0.6s ease, transform 0.6s ease;
+}
+
+.js .reveal.shown {
+    opacity: 1;
+    transform: none;
+}
+
+/* ---------- Green top part ---------- */
+
+/* More room at the bottom, because the white strip of promises sits over it */
+.home .hero {
+    padding-bottom: 104px;
+}
+
+/* ---------- Strip of four promises ---------- */
+
+.trust {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    margin-top: -44px;
+    border: 1px solid #ECEFE9;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 0 18px 40px rgba(7, 59, 31, 0.1);
+}
+
+.trust-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 20px 22px;
+}
+
+.trust-item + .trust-item {
+    border-left: 1px solid #ECEFE9;
+}
+
+.trust-icon,
+.feature-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: #E6F4EA;
+    color: #12803F;
+}
+
+.trust-icon svg,
+.feature-icon svg {
+    width: 22px;
+    height: 22px;
+}
+
+.trust-item strong {
+    display: block;
+    font-size: 15px;
+    color: #0F172A;
+}
+
+.trust-item small {
+    display: block;
+    margin-top: 2px;
+    font-size: 13px;
+    color: #6B7280;
+}
+
+/* ---------- Section headings ---------- */
+
+/* Heading on the left, "See all shops →" on the right */
+.section-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.section-head h2 {
+    margin: 0;
+}
+
+.section-sub {
+    max-width: 560px;
+    margin: -12px 0 24px;
+    line-height: 1.6;
+    color: #6B7280;
+}
+
+.see-all {
+    font-weight: 700;
+    white-space: nowrap;
+    text-decoration: none;
+}
+
+.see-all:hover {
+    text-decoration: underline;
+}
+
+/* A light grey part of the page, between white parts */
+.band {
+    margin-top: 64px;
+    padding-bottom: 64px;
+    background: #F7F8F5;
+}
+
+.band .step {
+    background: #fff;
+}
+
+/* ---------- Categories ---------- */
+
+.cat-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 14px;
+}
+
+.cat-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 18px 8px 16px;
+    border: 1px solid #ECEFE9;
+    border-radius: 16px;
+    background: #fff;
+    color: inherit;
+    text-align: center;
+    text-decoration: none;
+    transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+}
+
+.cat-tile:hover {
+    transform: translateY(-3px);
+    border-color: #CFE6D6;
+    box-shadow: 0 14px 28px rgba(7, 59, 31, 0.08);
+}
+
+.cat-photo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 76px;
+    height: 76px;
+    margin-bottom: 8px;
+    border-radius: 50%;
+}
+
+.cat-photo img {
+    width: 52px;
+    height: 52px;
+    object-fit: contain;
+    filter: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.15));
+    transition: transform 0.25s;
+}
+
+.cat-tile:hover .cat-photo img {
+    transform: scale(1.08) rotate(-4deg);
+}
+
+.cat-tile strong {
+    font-size: 14px;
+    color: #0F172A;
+}
+
+.cat-tile small {
+    font-size: 13px;
+    color: #6B7280;
+}
+
+/* ---------- Why QuickKart: phone drawing and the list ---------- */
+
+.why {
+    display: grid;
+    grid-template-columns: 400px minmax(0, 1fr);
+    align-items: center;
+    gap: 56px;
+}
+
+.feature-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px 28px;
+}
+
+.feature {
+    display: flex;
+    gap: 14px;
+}
+
+.feature h3 {
+    margin: 2px 0 4px;
+    font-size: 16px;
+    color: #0F172A;
+}
+
+.feature p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.55;
+    color: #4B5563;
+}
+
+/* The phone drawing (made with HTML, not a picture) */
+.phone-demo {
+    position: relative;
+    justify-self: center;
+    padding: 30px 30px 10px;
+}
+
+/* Soft green shape behind the phone */
+.phone-demo::before {
+    content: "";
+    position: absolute;
+    inset: 70px 0 0;
+    z-index: -1;
+    border-radius: 32px;
+    background: linear-gradient(160deg, #DCFCE7, #F7F8F5);
+}
+
+.demo-tag {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    z-index: 1;
+    padding: 5px 12px;
+    border-radius: 20px;
+    background: #073B1F;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    transform: translateX(-50%);
+}
+
+.phone {
+    width: 290px;
+    padding: 14px;
+    border: 8px solid #0F172A;
+    border-radius: 36px;
+    background: #fff;
+    box-shadow: 0 30px 60px rgba(7, 59, 31, 0.18);
+}
+
+.phone-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 4px 4px 10px;
+    font-size: 14px;
+    color: #0F172A;
+}
+
+.phone-status {
+    padding: 3px 10px;
+    border-radius: 20px;
+    background: #E0EDFF;
+    color: #1E40AF;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.phone-map {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 16px;
+}
+
+.phone-eta {
+    margin: 12px 4px 8px;
+    font-size: 17px;
+    font-weight: 800;
+    color: #12803F;
+}
+
+/* Five small bars: the steps of the order */
+.phone-steps {
+    display: flex;
+    gap: 4px;
+    margin: 0 4px;
+    padding: 0;
+    list-style: none;
+}
+
+.phone-steps li {
+    flex: 1;
+    height: 6px;
+    border-radius: 3px;
+    background: #E5E7EB;
+}
+
+.phone-steps .done {
+    background: #12803F;
+}
+
+.phone-steps .now {
+    background: #86EFAC;
+}
+
+.phone-step-text {
+    margin: 6px 4px 12px;
+    font-size: 12px;
+    color: #6B7280;
+}
+
+.phone-code {
+    display: grid;
+    gap: 2px;
+    padding: 10px;
+    border: 2px dashed #12803F;
+    border-radius: 12px;
+    background: #F0FDF4;
+    text-align: center;
+}
+
+.phone-code span {
+    font-size: 11px;
+    font-weight: 700;
+    color: #166534;
+    text-transform: uppercase;
+}
+
+.phone-code strong {
+    font-size: 24px;
+    letter-spacing: 8px;
+    color: #073B1F;
+}
+
+.phone-rider {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+    padding: 10px;
+    border-radius: 12px;
+    background: #F7F8F5;
+}
+
+.phone-rider > span:nth-child(2) {
+    flex: 1;
+}
+
+.phone-rider strong,
+.phone-rider small {
+    display: block;
+}
+
+.phone-rider strong {
+    font-size: 13px;
+    color: #0F172A;
+}
+
+.phone-rider small {
+    font-size: 12px;
+    color: #6B7280;
+}
+
+.phone-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: #2563EB;
+    color: #fff;
+    font-weight: 700;
+}
+
+.phone-call {
+    padding: 6px 12px;
+    border-radius: 8px;
+    background: #12803F;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+/* Small card floating over the top right corner of the map */
+.float-chip {
+    position: absolute;
+    right: -24px;
+    top: 96px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 14px 30px rgba(7, 59, 31, 0.16);
+    color: #073B1F;
+    font-size: 13px;
+    font-weight: 700;
+    animation: bob 5s ease-in-out infinite;
+}
+
+/* ---------- For kirana owners / For riders ---------- */
+
+/* The questions part comes right after, so no extra space under the panels */
+.home .panels {
+    padding-bottom: 0;
+}
+
+/* ---------- Questions ---------- */
+
+.faq {
+    display: grid;
+    grid-template-columns: 340px minmax(0, 1fr);
+    align-items: start;
+    gap: 48px;
+}
+
+.faq .section-sub {
+    margin-top: -12px;
+}
+
+.faq-list {
+    border-top: 1px solid #E3E7E1;
+}
+
+.faq-list details {
+    border-bottom: 1px solid #E3E7E1;
+}
+
+.faq-list summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 18px 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: #0F172A;
+    list-style: none;
+    cursor: pointer;
+}
+
+.faq-list summary::-webkit-details-marker {
+    display: none;
+}
+
+.faq-list summary:hover {
+    color: #12803F;
+}
+
+/* The + on the right turns into × when the answer is open */
+.faq-list summary::after {
+    content: "+";
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #E6F4EA;
+    color: #12803F;
+    font-size: 20px;
+    line-height: 28px;
+    text-align: center;
+    transition: transform 0.2s;
+}
+
+.faq-list details[open] summary::after {
+    transform: rotate(45deg);
+}
+
+.faq-list details p {
+    max-width: 640px;
+    margin: -4px 0 18px;
+    line-height: 1.6;
+    color: #4B5563;
+}
+
+.faq-list summary:focus-visible {
+    outline: 2px solid #12803F;
+    outline-offset: 4px;
+    border-radius: 6px;
+}
+
+/* ---------- Last sign up box ---------- */
+
+.cta {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    margin-top: 64px;
+    padding: 40px 44px;
+    overflow: hidden;
+    border-radius: 24px;
+    background:
+        radial-gradient(circle at 85% 15%, rgba(34, 197, 94, 0.35), transparent 45%),
+        linear-gradient(135deg, #0B4A27, #073B1F);
+    color: #fff;
+}
+
+.cta h2 {
+    margin: 0;
+    font-size: 28px;
+}
+
+.cta p {
+    margin: 8px 0 0;
+    color: #BBF7D0;
+}
+
+.cta-buttons {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-shrink: 0;
+    gap: 10px;
+    margin-right: 120px;    /* room for the groceries in the corner */
+}
+
+.cta .btn {
+    padding: 12px 20px;
+}
+
+.btn-ghost {
+    border-color: rgba(255, 255, 255, 0.5);
+    background: transparent;
+    color: #fff;
+}
+
+.btn-ghost:hover {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.cta img {
+    position: absolute;
+    filter: drop-shadow(0 12px 10px rgba(0, 0, 0, 0.35));
+}
+
+.cta-tomato {
+    right: 70px;
+    bottom: -12px;
+    width: 84px;
+}
+
+.cta-banana {
+    right: -10px;
+    top: 14px;
+    width: 100px;
+    transform: rotate(-12deg);
+}
+
+/* ---------- Footer ---------- */
+
+.site-footer {
+    margin-top: 64px;
+    padding-top: 48px;
+    border-top: 1px solid #ECEFE9;
+}
+
+.footer-grid {
+    display: grid;
+    grid-template-columns: 1.6fr 1fr 1fr 1fr;
+    gap: 32px;
+}
+
+.footer-about p {
+    max-width: 300px;
+    margin: 12px 0 0;
+    font-size: 14px;
+    line-height: 1.6;
+    color: #6B7280;
+}
+
+.footer-col h3 {
+    margin: 0 0 10px;
+    font-size: 13px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #0F172A;
+}
+
+.footer-col a {
+    display: block;
+    padding: 4px 0;
+    font-size: 14px;
+    color: #4B5563;
+    text-decoration: none;
+}
+
+.footer-col a:hover {
+    color: #12803F;
+}
+
+.footer-bottom {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px 16px;
+    margin-top: 36px;
+    padding-top: 18px;
+    padding-bottom: 24px;
+    border-top: 1px solid #ECEFE9;
+}
+
+.footer-bottom p {
+    margin: 0;
+    font-size: 13px;
+    color: #6B7280;
+}
+
+/* A green ring when you move with the Tab key */
+.home a:focus-visible,
+.home button:focus-visible {
+    outline: 2px solid #12803F;
+    outline-offset: 2px;
+}
+
+/* ---------- Smaller screens ---------- */
+
+/* Laptops: a little less space in the top bar, so the five links and two buttons fit */
+@media (max-width: 1100px) {
+    .home .nav-inner {
+        gap: 24px;
+    }
+
+    .home .links {
+        gap: 18px;
+    }
+
+    .trust {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .trust-item:nth-child(3) {
+        border-left: none;
+    }
+
+    .trust-item:nth-child(n+3) {
+        border-top: 1px solid #ECEFE9;
+    }
+
+    .cat-grid {
+        grid-template-columns: repeat(4, 1fr);
+    }
+
+    .why {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 32px;
+    }
+
+    /* One column: the heading and the list first, the phone drawing under them */
+    .phone-demo {
+        order: 1;
+    }
+
+    .faq {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+    }
+}
+
+/* Tablets */
+@media (max-width: 900px) {
+    .home .hero {
+        padding-bottom: 84px;
+    }
+
+    .cta {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 32px 28px;
+    }
+
+    .cta-buttons {
+        margin-right: 0;
+    }
+
+    .cta-banana {
+        display: none;
+    }
+
+    .footer-grid {
+        grid-template-columns: 1fr 1fr 1fr;
+    }
+
+    .footer-about {
+        grid-column: 1 / -1;
+    }
+}
+
+/* Phones */
+@media (max-width: 600px) {
+    .nav-login {
+        border-color: #12803F;
+        background: #12803F;
+        color: #fff;
+    }
+
+    .trust {
+        grid-template-columns: minmax(0, 1fr);
+        margin-top: -36px;
+    }
+
+    .trust-item {
+        padding: 14px 18px;
+    }
+
+    .trust-item + .trust-item {
+        border-top: 1px solid #ECEFE9;
+        border-left: none;
+    }
+
+    .section-sub {
+        margin-top: -14px;
+    }
+
+    .section-head {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .section .section-head h2 {
+        font-size: 24px;
+    }
+
+    .section h2 {
+        font-size: 24px;
+    }
+
+    /* Categories become one row you can slide with a finger */
+    .cat-grid {
+        grid-auto-columns: 116px;
+        grid-auto-flow: column;
+        grid-template-columns: none;
+        margin-right: -20px;
+        padding: 4px 20px 8px 0;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        scrollbar-width: none;
+    }
+
+    .cat-tile {
+        scroll-snap-align: start;
+    }
+
+    .cat-tile:hover {
+        transform: none;
+    }
+
+    .band {
+        margin-top: 48px;
+        padding-bottom: 48px;
+    }
+
+    .section {
+        padding-top: 48px;
+    }
+
+    .feature-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 18px;
+    }
+
+    .phone-demo {
+        padding: 30px 0 10px;
+    }
+
+    .phone {
+        width: 270px;
+    }
+
+    .float-chip {
+        display: none;
+    }
+
+    .cta {
+        margin-top: 48px;
+        padding: 28px 22px 32px;
+    }
+
+    .cta h2 {
+        font-size: 24px;
+    }
+
+    .cta-buttons {
+        flex-direction: column;
+        align-self: stretch;
+    }
+
+    .cta-tomato {
+        display: none;
+    }
+
+    .site-footer {
+        margin-top: 48px;
+        padding-top: 36px;
+    }
+
+    .footer-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
+    }
+
+    .footer-bottom {
+        flex-direction: column;
+        text-align: center;
+    }
+}
+
+/* People who turn off animations in their system settings */
+@media (prefers-reduced-motion: reduce) {
+    .js .reveal {
+        opacity: 1;
+        transform: none;
+        transition: none;
+    }
+
+    .float-chip {
+        animation: none;
+    }
+
+    .cat-tile,
+    .cat-photo img {
+        transition: none;
+    }
+}

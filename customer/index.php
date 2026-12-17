@@ -119,7 +119,7 @@ $cart = loadCart($conn);
             <p class="nepali">आज के चाहियो?</p>
 
             <form method="get" action="index.php" class="search">
-                <input type="text" name="q" value="<?= htmlspecialchars($search) ?>" placeholder="Search for rice, milk, eggs, a shop or a barcode">
+                <input type="text" name="q" value="<?= htmlspecialchars($search) ?>" placeholder="Search items, shops or barcode">
                 <button type="submit" class="btn btn-green">Search</button>
             </form>
 
@@ -236,7 +236,7 @@ $cart = loadCart($conn);
 
     <?php include __DIR__ . '/../includes/cart-bar.php'; ?>
 
-    <?php $navTab = 'home'; include __DIR__ . '/../includes/footer.php'; ?>
+    <?php include __DIR__ . '/../includes/footer.php'; ?>
 
     <script src="<?= asset('js/weight.js') ?>"></script>
     <?php include __DIR__ . '/../includes/map-scripts.php'; ?>

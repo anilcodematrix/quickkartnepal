@@ -160,7 +160,7 @@ $cart = loadCart($conn);
 
     <?php include __DIR__ . '/../includes/cart-bar.php'; ?>
 
-    <?php $navTab = 'shops'; include __DIR__ . '/../includes/footer.php'; ?>
+    <?php include __DIR__ . '/../includes/footer.php'; ?>
 
     <script src="<?= asset('js/weight.js') ?>"></script>
     <?php include __DIR__ . '/../includes/map-scripts.php'; ?>

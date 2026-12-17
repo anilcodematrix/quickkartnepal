@@ -735,7 +735,7 @@ function unpaidAmount($conn, $shopId)
 function productBatches($conn, $productId)
 {
     $stmt = mysqli_prepare($conn, 'SELECT * FROM product_batches WHERE product_id = ? AND quantity > 0
-                                   ORDER BY expiry_date IS NULL, expiry_date, batch_id');
+                                   ORDER BY expiry_date IS NULL, expiry_date, product_batch_id');
     mysqli_stmt_bind_param($stmt, 'i', $productId);
     mysqli_stmt_execute($stmt);
 
@@ -777,8 +777,8 @@ function takeFromBatches($conn, $productId, $amount)
         }
 
         $take = min($amount, $batch['quantity']);
-        $stmt = mysqli_prepare($conn, 'UPDATE product_batches SET quantity = quantity - ? WHERE batch_id = ?');
-        mysqli_stmt_bind_param($stmt, 'ii', $take, $batch['batch_id']);
+        $stmt = mysqli_prepare($conn, 'UPDATE product_batches SET quantity = quantity - ? WHERE product_batch_id = ?');
+        mysqli_stmt_bind_param($stmt, 'ii', $take, $batch['product_batch_id']);
         mysqli_stmt_execute($stmt);
         $amount -= $take;
     }
@@ -799,8 +799,8 @@ function returnToBatch($conn, $productId, $amount)
     $batches = productBatches($conn, $productId);
 
     if ($batches) {
-        $stmt = mysqli_prepare($conn, 'UPDATE product_batches SET quantity = quantity + ? WHERE batch_id = ?');
-        mysqli_stmt_bind_param($stmt, 'ii', $amount, $batches[0]['batch_id']);
+        $stmt = mysqli_prepare($conn, 'UPDATE product_batches SET quantity = quantity + ? WHERE product_batch_id = ?');
+        mysqli_stmt_bind_param($stmt, 'ii', $amount, $batches[0]['product_batch_id']);
     } else {
         $stmt = mysqli_prepare($conn, 'INSERT INTO product_batches (product_id, quantity) VALUES (?, ?)');
         mysqli_stmt_bind_param($stmt, 'ii', $productId, $amount);
@@ -1054,4 +1054,26 @@ function unreadNotifications($conn, $userId)
     mysqli_stmt_execute($stmt);
 
     return (int) mysqli_fetch_row(mysqli_stmt_get_result($stmt))[0];
+}
+
+// Which customer menu item is open on this page: 'home', 'shops', 'cart', 'orders', 'account' or ''.
+// The top bar and the menu at the bottom (footer.php) colour that item green.
+function customerTab()
+{
+    $tabs = [
+        'index.php'    => 'home',
+        'shops.php'    => 'shops',
+        'shop.php'     => 'shops',
+        'product.php'  => 'shops',
+        'cart.php'     => 'cart',
+        'checkout.php' => 'cart',
+        'orders.php'   => 'orders',
+        'order.php'    => 'orders',
+        'chat.php'     => 'orders',
+        'account.php'  => 'account',
+        'location.php' => 'account',
+        'profile.php'  => 'account',
+    ];
+
+    return $tabs[basename($_SERVER['SCRIPT_NAME'])] ?? '';
 }

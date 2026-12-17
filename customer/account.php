@@ -53,8 +53,12 @@ $links = [
                 <h1><?= htmlspecialchars($user['name']) ?></h1>
                 <p class="muted"><?= htmlspecialchars($user['email']) ?><?= $user['phone'] ? ' · ' . htmlspecialchars($user['phone']) : '' ?></p>
                 <p class="muted">
-                    Delivering to <?= $user['address'] ? htmlspecialchars($user['address']) : 'no spot yet' ?>
-                    · <a href="location.php?back=account.php">Change</a>
+                    <?php if ($user['latitude'] !== null): ?>
+                        Delivering to <?= htmlspecialchars($user['address'] ?: 'your pin on the map') ?>
+                        · <a href="location.php?back=account.php">Change</a>
+                    <?php else: ?>
+                        No delivery spot yet · <a href="location.php?back=account.php">Set your spot</a>
+                    <?php endif; ?>
                 </p>
                 <p class="muted">Member since <?= date('j M Y', strtotime($numbers['member_since'])) ?></p>
             </div>
@@ -83,6 +87,6 @@ $links = [
         </nav>
     </main>
 
-    <?php $navTab = 'account'; include __DIR__ . '/../includes/footer.php'; ?>
+    <?php include __DIR__ . '/../includes/footer.php'; ?>
 </body>
 </html>

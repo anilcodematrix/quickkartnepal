@@ -22,7 +22,7 @@
         <p class="nepali">तपाईंको नजिकको किराना पसल, अब अनलाइन</p>
         <ul class="perks">
             <li>Shops near you</li>
-            <li>Khalti, eSewa or cash</li>
+            <li>Pay cash on delivery</li>
             <li>Delivered to your door</li>
         </ul>
     </div>
