@@ -459,7 +459,7 @@ function homeIcon($paths)
         </div>
 
         <div class="container footer-bottom">
-            <p>© 2026 QuickKart Nepal · Final year project, Herald College</p>
+            <p>© 2026 QuickKart Nepal</p>
             <p>तपाईंको छिमेकको किराना पसल</p>
         </div>
     </footer>

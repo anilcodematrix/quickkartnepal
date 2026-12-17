@@ -1,11 +1,14 @@
-// Maps, made with Leaflet (leafletjs.com) and OpenStreetMap. Both are free and need no key.
+// Maps, made with Leaflet (leafletjs.com) and OpenStreetMap. Both are free, no key needed.
 // Leaflet itself is loaded by includes/map-scripts.php, before this file.
 //
 // Two kinds of map:
 // 1. Pick a spot (includes/map-picker.php): click the map, drag the pin, "Use my location"
 //    or search for a place. The spot is written into the hidden latitude / longitude inputs.
 // 2. Show spots (class "map-show"): shops, the delivery spot and the rider, from data-points.
+// 3. Shops near you (class "map-near", customer dashboard): the shops with pins that show open / closed,
+//    linked to the shop list next to the map.
 (function () {
+    // The map pictures come from OpenStreetMap. Their name must be shown on the map.
     var TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
     var CREDIT = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
     var COLOURS = { S: 'green', H: 'red', R: 'blue' };   // S = shop, H = home (delivery spot), R = rider
@@ -195,6 +198,175 @@
         box.leafletMap = map;
     }
 
+    // ---------- 3. Shops near you ----------
+    // data-you: {lat, lng, label} (the customer's delivery spot).
+    // data-shops: a list of {id, name, initials, lat, lng, km, minutes, radius, open, delivers, link}.
+    // Each shop card in the list next to the map has data-shop="id". Pointing at a card shows that shop
+    // on the map: how far it delivers (a circle) and a line to you with the distance. Clicking a pin
+    // opens a small card with "Open shop" and lights up the shop in the list.
+    function nearShops(box) {
+        var you = JSON.parse(box.dataset.you);
+        var shops = JSON.parse(box.dataset.shops);
+        var wrap = box.parentNode;
+        var map = newMap(box, you.lat, you.lng, 14);
+        map.zoomControl.setPosition('bottomright');
+
+        // You: a red dot with a soft ring that grows and fades
+        var youPin = L.divIcon({
+            className: 'near-you',
+            html: '<span class="near-ring"></span><span class="near-dot"></span>',
+            iconSize: [22, 22],
+            iconAnchor: [11, 11]
+        });
+        L.marker([you.lat, you.lng], { icon: youPin, zIndexOffset: 1000 })
+            .addTo(map)
+            .bindTooltip(textBox('span', you.label), { direction: 'top', offset: [0, -12] });
+
+        var markers = {};
+        var byId = {};
+        var area = null;
+        var line = null;
+        var allSpots = [[you.lat, you.lng]];
+        var deliverSpots = [[you.lat, you.lng]];
+
+        shops.forEach(function (shop) {
+            // green = open and delivers to you, grey = closed, light grey = too far
+            var state = !shop.delivers ? 'far' : (shop.open ? 'open' : 'closed');
+            var icon = L.divIcon({
+                className: 'near-pin near-' + state,
+                html: '<span><b>' + shop.initials.replace(/[<>&"]/g, '') + '</b></span>',
+                iconSize: [36, 36],
+                iconAnchor: [18, 44],
+                popupAnchor: [0, -40]
+            });
+            var marker = L.marker([shop.lat, shop.lng], { icon: icon }).addTo(map);
+            marker.bindTooltip(textBox('span', shop.name), { direction: 'top', offset: [0, -42] });
+            // autoPanPaddingTopLeft: the map moves so the card opens below the spot box and "Show all"
+            marker.bindPopup(shopCard(shop, state), { closeButton: false, minWidth: 200, autoPanPaddingTopLeft: [10, 70] });
+            marker.on('click', function () {
+                pickShop(shop.id);
+            });
+            marker.on('popupclose', function () {
+                clearShop();
+            });
+
+            markers[shop.id] = marker;
+            byId[shop.id] = shop;
+            allSpots.push([shop.lat, shop.lng]);
+            if (shop.delivers) {
+                deliverSpots.push([shop.lat, shop.lng]);
+            }
+        });
+
+        // Start with you and the shops that deliver to you (all shops if none do)
+        function showAll() {
+            var spots = deliverSpots.length > 1 ? deliverSpots : allSpots;
+            if (spots.length > 1) {
+                // More room at the top, where the spot box and "Show all" sit over the map
+                map.fitBounds(spots, { paddingTopLeft: [40, 80], paddingBottomRight: [40, 40], maxZoom: 15 });
+            } else {
+                map.setView(spots[0], 14);
+            }
+        }
+        showAll();
+
+        // Show one shop: its delivery circle, a dashed line to you, and its card in the list lit up
+        function pickShop(id) {
+            var shop = byId[id];
+            clearShop();
+            area = L.circle([shop.lat, shop.lng], {
+                radius: shop.radius * 1000,
+                color: shop.delivers ? '#12803F' : '#9CA3AF',
+                weight: 1.5,
+                dashArray: '4 6',
+                fillOpacity: 0.07,
+                interactive: false
+            }).addTo(map);
+            line = L.polyline([[you.lat, you.lng], [shop.lat, shop.lng]], {
+                color: '#073B1F',
+                weight: 2.5,
+                dashArray: '6 8',
+                interactive: false
+            }).addTo(map);
+            line.bindTooltip(shop.km + ' · about ' + shop.minutes + ' min', {
+                permanent: true,
+                direction: 'center',
+                className: 'near-line-label'
+            });
+
+            // The shop is outside the part of the map on screen: move the map so you and the shop both show
+            if (!map.getBounds().contains([shop.lat, shop.lng])) {
+                map.fitBounds([[you.lat, you.lng], [shop.lat, shop.lng]], { paddingTopLeft: [40, 80], paddingBottomRight: [40, 40], maxZoom: 15 });
+            }
+
+            markers[id].getElement().classList.add('near-picked');
+            document.querySelectorAll('[data-shop="' + id + '"]').forEach(function (card) {
+                card.classList.add('picked');
+            });
+        }
+
+        function clearShop() {
+            if (area) {
+                map.removeLayer(area);
+                map.removeLayer(line);
+                area = null;
+                line = null;
+            }
+            document.querySelectorAll('.near-picked').forEach(function (pinBox) {
+                pinBox.classList.remove('near-picked');
+            });
+            document.querySelectorAll('[data-shop].picked').forEach(function (card) {
+                card.classList.remove('picked');
+            });
+        }
+
+        // Pointing at a shop card (or moving to it with the Tab key) shows it on the map
+        document.querySelectorAll('.near-list [data-shop]').forEach(function (card) {
+            var id = card.dataset.shop;
+            if (!byId[id]) {
+                return;
+            }
+            card.addEventListener('mouseenter', function () { pickShop(id); });
+            card.addEventListener('focus', function () { pickShop(id); });
+            card.addEventListener('mouseleave', clearShop);
+            card.addEventListener('blur', clearShop);
+        });
+
+        var allButton = wrap.querySelector('.near-all');
+        if (allButton) {
+            allButton.addEventListener('click', function () {
+                map.closePopup();
+                clearShop();
+                showAll();
+            });
+        }
+    }
+
+    // An element with text in it. textContent keeps a name like "<b>" as plain text, not HTML.
+    function textBox(tag, text) {
+        var element = document.createElement(tag);
+        element.textContent = text;
+        return element;
+    }
+
+    // The small card that opens from a shop's pin
+    function shopCard(shop, state) {
+        var card = textBox('div', '');
+        card.className = 'near-pop';
+        card.appendChild(textBox('strong', shop.name));
+
+        var status = textBox('span', state === 'far' ? 'Too far to deliver to you' : (shop.open ? 'Open now' : 'Closed now'));
+        status.className = 'near-pop-status near-pop-' + state;
+        card.appendChild(status);
+        card.appendChild(textBox('small', shop.km + ' away · about ' + shop.minutes + ' min'));
+
+        var link = textBox('a', 'Open shop →');
+        link.href = shop.link;
+        link.className = 'near-pop-btn';
+        card.appendChild(link);
+        return card;
+    }
+
     // No internet: Leaflet did not load, so say so in each map box instead of showing an empty box
     if (typeof L === 'undefined') {
         document.querySelectorAll('.map').forEach(function (box) {
@@ -207,4 +379,5 @@
     window.mapPin = pin;
     document.querySelectorAll('.map-picker').forEach(pickSpot);
     document.querySelectorAll('.map-show').forEach(showSpots);
+    document.querySelectorAll('.map-near').forEach(nearShops);
 })();

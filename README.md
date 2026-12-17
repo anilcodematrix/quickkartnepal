@@ -58,6 +58,10 @@ The maps use **OpenStreetMap** with the **Leaflet** library. Both are free and n
   A shop that is not on the map yet is hidden from customers.
 - **The customer**: puts a red **H** pin on their home (on the **Change** link at the top of the dashboard, or at checkout).
   They only see shops whose delivery distance reaches that spot. A shop that is too far cannot be added to the cart or ordered from.
+- **Shops near you** (customer dashboard): the 6 nearest shops in a list on the left and a map on the right (on a phone the map is on top).
+  Each shop pin shows its first letters: green = open, grey = closed, light grey = too far. The red dot is you.
+  Point at a shop in the list (or click its pin) to see how far it delivers (a circle) and a line to you with the distance and time.
+  Clicking a pin opens a small card with **Open shop**. **Show all** zooms back out, and **Change** moves your delivery spot.
 - **Finding a place**: the **Find** button searches places in Nepal (OpenStreetMap's free search, one search each click).
   **Use my location** asks the browser for the GPS position. Browsers only allow this on `localhost` or on an `https://` site.
 - **Distances** are a straight line between two pins, worked out with the haversine formula (in `includes/helpers.php`, and in SQL for the shop lists).
@@ -395,7 +399,7 @@ QuickKartNepal/
 
 | File | What it does |
 |---|---|
-| `index.php` | Customer dashboard: delivery spot, search (also by barcode), categories, current order, buy again, fresh vegetables and fruits, a map and list of the shops that deliver to you |
+| `index.php` | Customer dashboard: delivery spot, search (also by barcode), categories, current order, buy again, fresh vegetables and fruits, and **Shops near you** (a list next to a map) |
 | `location.php` | Put your home on the map (your delivery spot) and its address; save it as Home, Work...; use or delete a saved place |
 | `shops.php` | All shops: search, Open now / Delivers to me / Favourites, sort by distance, stars or name, the ♡ on each shop |
 | `favourite.php` | The ♡ button sends here: saves the shop to the favourites or takes it off |
@@ -491,7 +495,7 @@ QuickKartNepal/
 | `js/landing.js` | Home page: shadow under the top bar when you scroll, and boxes that slide in as you reach them |
 | `js/weight.js` | Changes the price when the customer picks 250 g, 500 g or 1 kg |
 | `js/charts.js` | Shows the numbers in a small box when you hover over (or tap) a chart |
-| `js/map.js` | Draws the maps: choose a spot (click, drag the pin, search, my location) and show shops, home and rider |
+| `js/map.js` | Draws the maps: choose a spot (click, drag the pin, search, my location), show shops, home and rider, and the **Shops near you** map linked to the shop list |
 | `js/rider-location.js` | Allow / Not now / Stop sharing for the rider, and sends their location every 15 seconds |
 | `js/chat.js` | Chat page: new messages every 4 seconds, sending without loading the page, quick replies |
 | `js/code-pad.js` | The 4 boxes and number pad for the delivery code |

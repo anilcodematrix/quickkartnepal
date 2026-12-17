@@ -88,11 +88,40 @@ if ($search === '' && $category === '') {
                                                    ORDER BY $distance, p.name LIMIT 8"), MYSQLI_ASSOC);
 }
 
-// The map of shops: the customer's spot, and every shop with its distance
-$mapPoints = [mapPoint($lat, $lng, 'H', $hasSpot ? 'Your delivery spot' : DEFAULT_PLACE . ' (set your spot)')];
-foreach ($shops as $shop) {
-    $mapPoints[] = mapPoint($shop['latitude'], $shop['longitude'], 'S', $shop['name'] . ' · ' . kmText($shop['distance']), 'shop.php?id=' . $shop['shop_id']);
+// The map next to the shop list (js/map.js, "shops near you"): the customer's spot, and each shop
+// with what the map shows: open or closed, does it deliver here, how far, and how far it delivers
+$mapYou = ['lat' => (float) $lat, 'lng' => (float) $lng, 'label' => $hasSpot ? 'Your delivery spot' : DEFAULT_PLACE . ' (set your spot)'];
+$mapShops = [];
+$deliverCount = 0;
+$openCount = 0;
+foreach ($shops as $i => $shop) {
+    [$shops[$i]['stars'], $shops[$i]['star_count']] = shopRating($conn, $shop['shop_id']);
+
+    $words = explode(' ', $shop['name']);
+    $mapShops[] = [
+        'id'       => (int) $shop['shop_id'],
+        'name'     => $shop['name'],
+        'initials' => mb_strtoupper(mb_substr($words[0], 0, 1) . mb_substr($words[1] ?? '', 0, 1)),
+        'lat'      => (float) $shop['latitude'],
+        'lng'      => (float) $shop['longitude'],
+        'km'       => kmText($shop['distance']),
+        'minutes'  => deliveryMinutes($shop['distance']),
+        'radius'   => (float) $shop['delivery_km'],
+        'open'     => (bool) $shop['open_now'],
+        'delivers' => !$shop['too_far'],
+        'link'     => 'shop.php?id=' . $shop['shop_id'],
+    ];
+
+    if (!$shop['too_far']) {
+        $deliverCount++;
+        if ($shop['open_now']) {
+            $openCount++;
+        }
+    }
 }
+
+// The list next to the map shows the 6 nearest shops; the map shows all of them
+const NEAR_LIST = 6;
 
 $cart = loadCart($conn);
 ?>
@@ -216,19 +245,59 @@ $cart = loadCart($conn);
 
         <?php if ($category === '' && ($search === '' || $shops)): ?>
             <section class="block" id="shops">
-                <h2><?= $search !== '' ? 'Shops' : 'Kirana shops near you' ?></h2>
-                <?php if (!$shops): ?>
-                    <div class="box empty">No shops on QuickKart yet. Please check again soon.</div>
-                <?php else: ?>
-                    <?php if ($search === ''): ?>
-                        <div class="map map-show shops-map" data-points="<?= htmlspecialchars(json_encode($mapPoints)) ?>"></div>
-                        <p class="map-key"><span class="key-home">You</span><span>Shops (click one to open it)</span></p>
-                    <?php endif; ?>
+                <?php if ($search !== ''): ?>
+                    <!-- Shops whose name matches the search -->
+                    <h2>Shops</h2>
                     <div class="shops">
                         <?php foreach ($shops as $i => $shop): ?>
                             <?php include __DIR__ . '/../includes/shop-card.php'; ?>
                         <?php endforeach; ?>
                     </div>
+                <?php else: ?>
+                    <div class="near-head">
+                        <div>
+                            <h2>Kirana shops near you</h2>
+                            <?php if ($shops): ?>
+                                <p class="block-note">
+                                    <?= $deliverCount ?> deliver<?= $deliverCount === 1 ? 's' : '' ?> to you · <?= $openCount ?> open now
+                                </p>
+                            <?php endif; ?>
+                        </div>
+                        <?php if ($shops): ?>
+                            <a href="shops.php" class="clear-link">See all shops →</a>
+                        <?php endif; ?>
+                    </div>
+
+                    <?php if (!$shops): ?>
+                        <div class="box empty">No shops on QuickKart yet. Please check again soon.</div>
+                    <?php else: ?>
+                        <!-- The list on the left, the map on the right (the map comes first on a phone) -->
+                        <div class="near">
+                            <div class="near-list">
+                                <?php foreach (array_slice($shops, 0, NEAR_LIST) as $i => $shop): ?>
+                                    <?php include __DIR__ . '/../includes/shop-card.php'; ?>
+                                <?php endforeach; ?>
+                                <?php if (count($shops) > NEAR_LIST): ?>
+                                    <a href="shops.php" class="btn btn-outline near-more">See all <?= count($shops) ?> shops</a>
+                                <?php endif; ?>
+                            </div>
+
+                            <div class="near-map-wrap">
+                                <div class="map map-near" data-you="<?= htmlspecialchars(json_encode($mapYou)) ?>" data-shops="<?= htmlspecialchars(json_encode($mapShops)) ?>"></div>
+                                <p class="near-spot">
+                                    <span><?= $hasSpot ? htmlspecialchars($user['address'] ?: 'Your pin on the map') : DEFAULT_PLACE ?></span>
+                                    <a href="location.php"><?= $hasSpot ? 'Change' : 'Set your spot' ?></a>
+                                </p>
+                                <button type="button" class="near-all">Show all</button>
+                                <p class="near-key">
+                                    <span class="key-you">You</span>
+                                    <span class="key-open">Open</span>
+                                    <span class="key-closed">Closed</span>
+                                    <span class="key-far">Too far</span>
+                                </p>
+                            </div>
+                        </div>
+                    <?php endif; ?>
                 <?php endif; ?>
             </section>
         <?php endif; ?>
